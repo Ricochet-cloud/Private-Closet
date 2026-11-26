@@ -12,7 +12,7 @@
 import { fetchTodayWeather } from "../weather.js";
 import { recommendOutfits, getOutfitKeyFromIds } from "../recommend.js";
 import { getClothes, getOutfitLogs, saveOutfitLog, deleteOutfitLog } from "../db.js";
-import { getKstDateString } from "../dateUtil.js";
+import { getKstDateString, diffDays, formatLogDate } from "../dateUtil.js";
 import { MANUAL_WEATHER_OPTIONS, SCORE_CONSTANTS, AI_CONFIG } from "../config.js";
 import {
   recommendWithAi,
@@ -64,13 +64,11 @@ export async function renderTodayView(container) {
 
   container.innerHTML = `
     <div class="today-page">
-      <div class="page-header">
+      <div class="page-header today-header">
         <div>
-          <h1 class="page-title">오늘의 코디 추천</h1>
+          <p class="today-eyebrow">${escapeHtml(formatLogDate(getKstDateString()))}</p>
+          <h1 class="page-title">오늘의 코디<span class="today-title-period">.</span></h1>
           <p class="page-subtitle text-muted">오늘 날씨와 내 옷장을 바탕으로 추천해 드려요</p>
-        </div>
-        <div class="header-actions">
-          <a href="#/closet" class="btn btn-secondary btn-sm">옷장 보기</a>
         </div>
       </div>
 
@@ -666,6 +664,9 @@ async function renderAiPanel() {
     return;
   }
 
+  await ensureLogs();
+  if (token !== viewToken || viewMode !== "ai") return;
+
   drawAiShell();
 }
 
@@ -675,12 +676,12 @@ function drawAiShell() {
 
   ctx.rec.innerHTML = `
     <div class="ai-panel">
-      <div id="ai-photo-box" class="ai-photo-box"></div>
-
       <div class="ai-run-row">
         <button type="button" id="btn-ai-recommend" class="btn btn-primary" data-ai-action="recommend"></button>
-        <span class="text-xs text-muted">버튼을 누를 때만 AI를 호출해요. 옷장 전체와 오늘 날씨, 최근 착용 기록을 함께 보냅니다.</span>
+        <span class="text-xs text-muted">누를 때만 AI를 불러요. 옷장 전체, 오늘 날씨, 최근 착용 기록을 함께 보내요.</span>
       </div>
+
+      <div id="ai-photo-box" class="ai-photo-box"></div>
 
       <div id="ai-result-box" class="ai-result-box"></div>
     </div>
@@ -719,20 +720,20 @@ function drawPhotoBox() {
 
   const status = getAnalysisStatus(aiClothes);
 
+  box.classList.toggle("is-done", status.pending === 0 && !aiPhotoProgress && !aiStatusMessage);
   box.innerHTML = `
     <div class="ai-photo-row">
-      <span class="ai-photo-status">옷 사진 분석 ${status.analyzed}/${status.total}벌 완료</span>
+      <span class="ai-photo-status">
+        <span class="ai-photo-meter" style="--p:${status.total ? Math.round(status.analyzed / status.total * 100) : 0}%" aria-hidden="true"></span>
+        사진 분석 ${status.analyzed}/${status.total}벌
+        <span class="ai-photo-hint" title="분석 결과는 저장되어 다음부터 다시 호출하지 않아요.">${status.pending > 0 ? "· 분석하면 색감·소재까지 보고 골라요" : "· 모두 완료"}</span>
+      </span>
       ${status.pending > 0 ? `
         <button type="button" class="btn btn-secondary btn-sm" data-ai-action="analyze">
-          사진 분석하기 (${status.pending}벌)
+          ${status.pending}벌 분석하기
         </button>
       ` : ""}
     </div>
-    <p class="text-xs text-muted ai-photo-hint">
-      ${status.pending > 0
-        ? "분석이 안 된 옷은 등록한 정보만으로 판단해요. 분석 결과는 저장되어 다음부터 다시 호출하지 않아요."
-        : "모든 옷의 사진 분석이 끝났어요. 사진을 바꾼 옷만 다시 분석돼요."}
-    </p>
     ${aiPhotoProgress ? `
       <p class="ai-photo-progress text-sm">
         <span class="spinner spinner-inline"></span>
@@ -779,12 +780,7 @@ function drawAiResult() {
   }
 
   if (!aiResult) {
-    box.innerHTML = `
-      <div class="empty-state ai-empty">
-        <h3 class="empty-title">AI 코디 추천을 받아보세요</h3>
-        <p class="text-muted text-sm mt-1">위 버튼을 누르면 AI가 보유한 옷만으로 오늘 입을 코디를 골라 줘요.</p>
-      </div>
-    `;
+    box.innerHTML = todayHintsHtml();
     syncAiButtons();
     return;
   }
@@ -812,7 +808,7 @@ function drawAiResult() {
     <div class="recommendations-header">
       <div>
         <h2 class="section-title">AI 추천 코디 (${outfits.length}개)</h2>
-        <p class="text-xs text-muted">각 코디의 옷은 위에서 아래로, 몸에 가까운 옷부터 바깥쪽 순서예요.</p>
+        <p class="text-xs text-muted">사진은 왼쪽부터 몸에 가까운 옷 → 바깥쪽 순서예요.</p>
       </div>
     </div>
     ${outfits.length < AI_CONFIG.maxRecommendations ? `
@@ -830,42 +826,96 @@ function drawAiResult() {
 
 function aiOutfitCardHtml(outfit, index) {
   return `
-    <div class="outfit-card ai-outfit-card" data-index="${index}" data-key="${escapeHtml(outfit.key)}">
-      <div class="outfit-card-header">
-        <span class="outfit-badge-rank">AI 추천 0${index + 1}</span>
-        <span class="outfit-header-right"><span class="worn-slot"></span></span>
-      </div>
-
-      <h3 class="ai-outfit-title">${escapeHtml(outfit.title)}</h3>
-
-      <ol class="ai-layer-list">
+    <article class="outfit-card ai-outfit-card" data-index="${index}" data-key="${escapeHtml(outfit.key)}">
+      <div class="ai-look-strip" style="--n:${outfit.layers.length}">
         ${outfit.layers.map(layer => {
           const cloth = layer.cloth;
           const displayName = cloth.name || cloth.category;
-          const meta = [cloth.category, cloth.thickness, cloth.color].filter(Boolean).join(" · ");
           return `
-            <li class="ai-layer-item">
-              <img class="ai-layer-img" src="${cloth.thumb}" alt="${escapeHtml(displayName)}" loading="lazy" />
-              <div class="ai-layer-text">
+            <figure class="ai-look-item">
+              <img src="${cloth.thumb}" alt="${escapeHtml(displayName)}" loading="lazy" />
+              <figcaption>
                 <span class="ai-layer-role">${escapeHtml(layer.role)}</span>
-                <strong class="ai-layer-name">${escapeHtml(displayName)}</strong>
-                <span class="text-xs text-muted">${escapeHtml(meta)}</span>
-              </div>
-            </li>
+                <span class="ai-layer-name">${escapeHtml(displayName)}</span>
+              </figcaption>
+            </figure>
           `;
         }).join("")}
-      </ol>
+      </div>
 
-      <dl class="ai-reasons">
-        <dt>조합 이유</dt><dd>${escapeHtml(outfit.reason)}</dd>
-        <dt>날씨</dt><dd>${escapeHtml(outfit.weatherReason)}</dd>
-        <dt>최근 착용</dt><dd>${escapeHtml(outfit.wearHistoryReason)}</dd>
-      </dl>
+      <div class="ai-look-body">
+        <div class="ai-look-head">
+          <span class="outfit-badge-rank">LOOK 0${index + 1}</span>
+          <span class="outfit-header-right"><span class="worn-slot"></span></span>
+        </div>
+        <h3 class="ai-outfit-title">${escapeHtml(outfit.title)}</h3>
+        <p class="ai-look-reason">${escapeHtml(outfit.reason)}</p>
+        <ul class="ai-look-notes">
+          <li><span class="ai-note-label">날씨</span>${escapeHtml(outfit.weatherReason)}</li>
+          <li><span class="ai-note-label">최근 착용</span>${escapeHtml(outfit.wearHistoryReason)}</li>
+        </ul>
+      </div>
 
       <div class="outfit-card-footer">
         <span class="score-label">AI 추천</span>
-        <button type="button" class="btn btn-secondary btn-sm btn-wear"></button>
+        <button type="button" class="btn btn-primary btn-sm btn-wear"></button>
       </div>
+    </article>
+  `;
+}
+
+/** 추천 전 안내: 어제 입은 코디 + 오래 안 입은 옷 */
+function todayHintsHtml() {
+  const today = getKstDateString();
+  const byId = new Map(aiClothes.map(c => [c.id, c]));
+  const lastDateById = new Map();
+  for (const log of currentLogs) {
+    for (const id of log.itemIds || []) {
+      if (!lastDateById.has(id) || log.wearDate > lastDateById.get(id)) lastDateById.set(id, log.wearDate);
+    }
+  }
+
+  const recentLog = currentLogs.find(l => l.wearDate < today);
+  const recentItems = recentLog ? recentLog.itemIds.map(id => byId.get(id)).filter(Boolean) : [];
+  const recentGap = recentLog ? diffDays(today, recentLog.wearDate) : null;
+  const recentLabel = recentGap === 1 ? "어제 입은 코디" : recentGap ? `${recentGap}일 전 입은 코디` : "";
+
+  const STALE_DAYS = 14;
+  const stale = aiClothes
+    .filter(c => !["모자", "기타"].includes(c.category))
+    .map(c => ({ c, d: lastDateById.has(c.id) ? diffDays(today, lastDateById.get(c.id)) : Infinity }))
+    .filter(x => x.d >= STALE_DAYS)
+    .sort((a, b) => b.d - a.d)
+    .slice(0, 6);
+
+  const thumb = (c, note) => `
+    <a class="today-hint-item" href="#/cloth/${encodeURIComponent(c.id)}" title="${escapeHtml(c.name || c.category)}">
+      <img src="${c.thumb || ""}" alt="" loading="lazy" />
+      <span class="today-hint-name">${escapeHtml(c.name || c.category)}</span>
+      ${note ? `<span class="today-hint-note">${escapeHtml(note)}</span>` : ""}
+    </a>`;
+
+  return `
+    <div class="today-hints">
+      ${recentItems.length ? `
+        <section class="today-hint-block">
+          <div class="today-hint-head">
+            <h3>${recentLabel}</h3>
+            <span class="text-xs text-muted">${escapeHtml(recentLog.moodLabel || "")}</span>
+          </div>
+          <div class="today-hint-row">${recentItems.map(c => thumb(c, "")).join("")}</div>
+          <p class="text-xs text-muted">최근 ${AI_CONFIG.recentWearDays}일 안에 입은 옷은 되도록 피해서 골라요.</p>
+        </section>
+      ` : ""}
+      <section class="today-hint-block">
+        <div class="today-hint-head">
+          <h3>한동안 안 입은 옷</h3>
+          <span class="text-xs text-muted">${STALE_DAYS}일 이상</span>
+        </div>
+        ${stale.length
+          ? `<div class="today-hint-row">${stale.map(x => thumb(x.c, x.d === Infinity ? "아직 안 입음" : `${x.d}일 전`)).join("")}</div>`
+          : `<p class="text-sm text-muted">모든 옷을 골고루 입고 있어요.</p>`}
+      </section>
     </div>
   `;
 }
