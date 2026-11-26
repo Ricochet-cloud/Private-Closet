@@ -2357,3 +2357,90 @@ button, input, select, textarea {
 .manual-log-panel .manual-log-tabs { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .manual-log-panel .manual-log-tabs::-webkit-scrollbar { display: none; }
 .manual-log-panel .manual-log-tabs .tab-btn { flex-shrink: 0; }
+/* ==========================================================================
+   Closet v2 — 레퍼런스 적용
+   - 배너 위에 제목을 올린 에디토리얼 히어로 (헤리티지 브랜드몰 스타일)
+   - 테두리 없는 상품 카드 + 색 스와치 + 착용 정보 (워드로브 앱 스타일)
+   - 카테고리 바 고정, 적용된 필터 칩 (Baymard 상품목록 가이드)
+   ========================================================================== */
+.closet-page--refined .closet-hero {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  min-height: 260px; padding: 28px 32px; border: 0; overflow: hidden; isolation: isolate;
+  background: var(--color-navy);
+}
+.closet-page--refined .closet-hero-img {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%;
+}
+.closet-page--refined .closet-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(17,27,48,0) 20%, rgba(17,27,48,.78) 100%);
+}
+.closet-page--refined .closet-hero .closet-eyebrow { color: #E7CF9E; margin-bottom: 6px; }
+.closet-page--refined .closet-hero .page-title { color: #FBF8F1; }
+.closet-page--refined .closet-hero .page-subtitle { color: rgba(251,248,241,.82); margin-top: 6px; }
+.closet-page--refined .closet-hero .closet-title-period { color: #E7CF9E; }
+.closet-page--refined .closet-hero-add { flex-shrink: 0; background: #FBF8F1; border-color: #FBF8F1; color: #1B2A49; gap: 8px; }
+.closet-page--refined .closet-hero-add:hover:not(:disabled) { background: #E7CF9E; border-color: #E7CF9E; }
+
+/* 검색 + (정렬·칸수) 한 줄 */
+.closet-page--refined .closet-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.closet-page--refined .closet-search { flex: 1 1 320px; }
+.closet-view-row { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.closet-view-row .grid-size-switch { margin: 0; gap: 0; }
+.closet-view-row .grid-size-btn { min-width: 38px; min-height: 44px; margin-left: -1px; }
+
+/* 카테고리 바: 스크롤해도 헤더 아래 고정 */
+.closet-page--refined .closet-sticky-bar {
+  position: sticky; top: 0; z-index: 50; margin-bottom: 0;
+  background: var(--color-bg);
+}
+
+/* 적용된 필터 칩 */
+.closet-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 0 0; }
+.closet-active-filters[hidden] { display: none; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+  font-size: 12px; font-weight: 600; color: var(--color-navy); cursor: pointer;
+  background: var(--color-navy-tint); border: 1px solid var(--color-navy);
+}
+.filter-chip:hover { background: var(--color-navy); color: var(--color-surface); }
+.filter-chip-clear { min-height: 32px; padding: 0 6px; font-size: 12px; color: var(--color-text-muted); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.closet-page--refined .closet-grid-wrapper { padding-top: 18px; }
+
+/* 테두리 없는 상품 카드 */
+.closet-page--refined .cloth-card { background: transparent; border: 0; }
+.closet-page--refined .cloth-card:hover { transform: none; }
+.closet-page--refined .cloth-thumb-wrap { border: 0; }
+.closet-page--refined .cloth-thumb { transition: transform 400ms ease; }
+.closet-page--refined .cloth-card:hover .cloth-thumb { transform: scale(1.03); filter: none; }
+.closet-page--refined .cloth-thumb-wrap .badge-category { background: rgba(251,248,241,.92); border: 0; color: #1B1B1B; font-size: 10px; padding: 4px 6px; }
+.closet-page--refined .cloth-info { padding: 10px 2px 6px; gap: 2px; }
+.closet-page--refined .cloth-brand { order: 0; margin: 0; font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--color-text-muted); }
+.closet-page--refined .cloth-name { font-size: 14px; font-weight: 600; margin: 0; }
+.closet-page--refined .cloth-meta-row { display: flex; align-items: center; gap: 5px; margin: 2px 0 0; font-size: 12px; color: var(--color-text-muted); }
+.cloth-swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); flex-shrink: 0; }
+.cloth-meta-dot { color: var(--color-text-subtle); }
+.cloth-wear { margin-top: 2px; font-size: 11px; color: var(--color-text-subtle); }
+.cloth-wear.is-unworn, .cloth-wear.is-stale { color: var(--color-brass-dark); font-weight: 600; }
+.closet-page--refined .cloth-moods { border-top: 0; padding-top: 2px; margin-top: 0; }
+
+/* 4·6개 보기에서는 착용 정보와 무드를 줄임 */
+.closet-grid-wrapper[data-cols="6"] .cloth-wear { display: none; }
+@media (max-width: 899px) {
+  .closet-grid-wrapper[data-cols="4"] .cloth-wear { display: none; }
+}
+@media (min-width: 900px) {
+  .closet-grid-wrapper[data-cols="4"] .cloth-moods { display: none; }
+}
+
+@media (max-width: 640px) {
+  .closet-page--refined .closet-hero { min-height: 180px; padding: 18px 16px; align-items: flex-end; }
+  .closet-page--refined .closet-hero .page-title { font-size: 1.75rem; }
+  .closet-page--refined .closet-hero-add { min-height: 40px; padding: 0 14px; }
+  .closet-page--refined .closet-search { flex-basis: 100%; }
+  .closet-view-row { width: 100%; }
+  .closet-view-row .closet-sort-select { flex: 1; min-width: 0; }
+  .closet-page--refined .cloth-grid { column-gap: 12px; row-gap: 20px; }
+}
+/* "정보 부족" 배지는 사진 오른쪽 아래로 (카테고리 배지와 겹치지 않게) */
+.closet-page--refined .cloth-thumb-wrap .badge-warning { top: auto; left: auto; right: var(--spacing-2); bottom: var(--spacing-2); }

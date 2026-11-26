@@ -5,6 +5,7 @@
 import { getClothes, getOutfitLogs } from "../db.js";
 import { getTopWorn } from "../wearStats.js";
 import { CATEGORIES } from "../config.js";
+import { getKstDateString, diffDays } from "../dateUtil.js";
 
 let currentCategoryTab = "전체";
 // "NEEDS DETAILS" 칸을 누르면 두께 정보가 빈 옷만 모아 본다
@@ -15,6 +16,19 @@ const HOT_LIMIT = 5;
 const HOT_MIN_COUNT = 2;
 // 옷 id -> { rank, count }  (옷장 화면을 열 때마다 착용 기록으로 다시 계산)
 let hotRanks = new Map();
+
+// 옷 id -> { count, lastDate }  (착용 기록에서 계산)
+let wearMap = new Map();
+
+// 색상 이름 -> 스와치 색 (config.js 의 COLORS 와 같은 이름)
+const COLOR_SWATCH = {
+  "블랙": "#1c1c1c", "화이트": "#f7f5ef", "그레이": "#8a8a8a", "네이비": "#1f2b4a",
+  "베이지": "#d2bf99", "브라운": "#6b4426", "카키": "#6b6a3f", "블루": "#4a6a9a",
+  "그린": "#2f5a3a", "레드": "#9b2a2a", "옐로우": "#e0b93a"
+};
+
+// 목록 → 옷 상세 → 뒤로 올 때 보던 위치로 돌아가기
+const SCROLL_KEY = "closetScrollY";
 
 const COLS_OPTIONS = [2, 3, 4, 6];
 const COLS_STORAGE_KEY = "closetGridCols";
@@ -36,18 +50,14 @@ function defaultCols() {
 export async function renderClosetView(container) {
   container.innerHTML = `
     <div class="closet-page closet-page--refined">
-      <div class="closet-banner">
-        <img src="images/banner.webp" alt="" />
-      </div>
       <section class="closet-hero">
+        <img class="closet-hero-img" src="images/banner.webp" alt="" />
         <div class="closet-hero-copy">
           <p class="closet-eyebrow">YOUR PERSONAL ARCHIVE</p>
           <h1 class="page-title">내 옷장<span class="closet-title-period">.</span></h1>
-          <p class="page-subtitle text-muted">가지고 있는 옷을 기록하고, 나만의 스타일을 쌓아보세요.</p>
+          <p class="page-subtitle">가지고 있는 옷을 기록하고, 나만의 스타일을 쌓아보세요.</p>
         </div>
-        <div class="closet-hero-actions">
-          <a href="#/cloth/new" class="btn btn-primary"><span aria-hidden="true">＋</span> 옷 등록</a>
-        </div>
+        <a href="#/cloth/new" class="btn btn-primary closet-hero-add"><span aria-hidden="true">＋</span> 옷 등록</a>
       </section>
 
       <section class="closet-overview" aria-label="옷장 요약">
@@ -79,26 +89,25 @@ export async function renderClosetView(container) {
           <label class="closet-search">
             <span class="closet-search-icon" aria-hidden="true">⌕</span>
             <span class="sr-only">옷 검색</span>
-            <input id="closet-search-input" type="search" placeholder="옷 이름, 브랜드, 색상 검색" autocomplete="off">
-            <kbd>SEARCH</kbd>
+            <input id="closet-search-input" type="search" placeholder="옷 이름, 브랜드, 색상, 무드 검색" autocomplete="off">
           </label>
-          <label class="closet-sort-label" for="closet-sort-select">정렬</label>
-          <select id="closet-sort-select" class="form-control closet-sort-select">
-            <option value="recent">최근 등록순</option>
-            <option value="name">이름순</option>
-            <option value="brand">브랜드순</option>
-            <option value="category">카테고리순</option>
-          </select>
+          <div class="closet-view-row">
+            <label class="sr-only" for="closet-sort-select">정렬</label>
+            <select id="closet-sort-select" class="form-control closet-sort-select">
+              <option value="recent">최근 등록순</option>
+              <option value="unworn">오래 안 입은 순</option>
+              <option value="most">많이 입은 순</option>
+              <option value="name">이름순</option>
+              <option value="brand">브랜드순</option>
+              <option value="category">카테고리순</option>
+            </select>
+            <div class="grid-size-switch" role="group" aria-label="한 줄에 보이는 옷 개수">
+              ${COLS_OPTIONS.map(n => `<button type="button" class="grid-size-btn" data-cols="${n}" aria-pressed="false">${n}</button>`).join('')}
+            </div>
+          </div>
         </div>
 
-        <div class="grid-size-switch" role="group" aria-label="한 줄에 보이는 옷 개수">
-          <span class="grid-size-label">한 줄에</span>
-             ${COLS_OPTIONS.map(n => `
-              <button type="button" class="grid-size-btn" data-cols="${n}" aria-pressed="false">${n}개</button>
-                `).join('')}
-          </div>
-
-        <div class="category-tabs-container closet-category-wrap">
+        <div class="category-tabs-container closet-category-wrap closet-sticky-bar">
           <div class="category-tabs" id="category-tabs" role="tablist" aria-label="카테고리 필터">
             <button type="button" class="tab-btn ${currentCategoryTab === '전체' ? 'active' : ''}" data-category="전체" role="tab" aria-selected="${currentCategoryTab === '전체'}">
               전체 <span class="tab-count" data-count-category="전체">0</span>
@@ -110,6 +119,8 @@ export async function renderClosetView(container) {
             `).join('')}
           </div>
         </div>
+
+        <div class="closet-active-filters" id="closet-active-filters" aria-live="polite"></div>
 
         <div id="closet-grid-container" class="closet-grid-wrapper">
           <div class="loading-state"><div class="spinner"></div><p>옷장 목록을 불러오는 중입니다...</p></div>
@@ -142,6 +153,35 @@ export async function renderClosetView(container) {
   const sortSelect = container.querySelector("#closet-sort-select");
   let allClothes = [];
 
+  // 카드를 눌러 상세로 갈 때 현재 스크롤 위치를 기억
+  gridContainer.addEventListener("click", (e) => {
+    if (e.target.closest(".cloth-card")) {
+      try { sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)); } catch (err) {}
+    }
+  });
+
+  // 적용된 필터 칩의 ✕ / 모두 지우기
+  container.querySelector("#closet-active-filters").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear]");
+    if (!btn) return;
+    const what = btn.dataset.clear;
+    if (what === "category" || what === "all") {
+      currentCategoryTab = "전체";
+      tabButtons.forEach(tab => {
+        const active = tab.dataset.category === "전체";
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+      });
+    }
+    if (what === "search" || what === "all") searchInput.value = "";
+    if (what === "incomplete" || what === "all") {
+      onlyIncomplete = false;
+      const b = container.querySelector("#closet-incomplete-filter");
+      b.classList.remove("active"); b.setAttribute("aria-pressed", "false");
+    }
+    renderGrid(allClothes, currentCategoryTab, searchInput.value, sortSelect.value, gridContainer, container);
+  });
+
   try {
     // 착용 기록을 못 불러와도 옷장 목록은 보여 준다 (🔥 표시만 빠진다)
     const [clothes, logs] = await Promise.all([
@@ -153,9 +193,11 @@ export async function renderClosetView(container) {
     ]);
     allClothes = clothes;
     hotRanks = buildHotRanks(logs, allClothes);
+    wearMap = buildWearMap(logs);
     updateOverview(allClothes, container);
     updateCategoryCounts(allClothes, container);
     renderGrid(allClothes, currentCategoryTab, searchInput.value, sortSelect.value, gridContainer, container);
+    restoreScroll();
   } catch (error) {
     console.error("옷장 데이터를 가져오는 중 오류:", error);
     gridContainer.innerHTML = `
@@ -247,10 +289,13 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
     if (sortBy === "name") return valueOf(a.name || a.category).localeCompare(valueOf(b.name || b.category), "ko");
     if (sortBy === "brand") return valueOf(a.brand).localeCompare(valueOf(b.brand), "ko") || valueOf(a.name).localeCompare(valueOf(b.name), "ko");
     if (sortBy === "category") return valueOf(a.category).localeCompare(valueOf(b.category), "ko") || valueOf(a.name).localeCompare(valueOf(b.name), "ko");
+    if (sortBy === "unworn") return wornSortKey(a) - wornSortKey(b);
+    if (sortBy === "most") return (wearMap.get(b.id)?.count || 0) - (wearMap.get(a.id)?.count || 0);
     return 0; // 기본값은 DB에서 반환된 순서를 유지
   });
 
-  pageContainer.querySelector("#closet-result-count").textContent = `${onlyIncomplete ? "정보 부족 · " : ""}${filtered.length} / ${clothes.length}벌`;
+  pageContainer.querySelector("#closet-result-count").textContent = `${filtered.length} / ${clothes.length}벌`;
+  renderActiveFilters(pageContainer, activeCategory, searchText);
 
   if (filtered.length === 0) {
     const hasQuery = Boolean(query);
@@ -284,16 +329,76 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
           ${hot ? `<span class="badge-hot" title="가장 많이 입은 옷 ${hot.rank}위 · ${hot.count}회" aria-label="가장 많이 입은 옷 ${hot.rank}위, ${hot.count}회 착용"><span aria-hidden="true">🔥</span><span class="badge-hot-rank" aria-hidden="true">${hot.rank}</span></span>` : ""}
         </div>
         <div class="cloth-info">
-          <div class="cloth-title-row"><h4 class="cloth-name">${escapeHtml(displayName)}</h4></div>
-          ${brand ? `<p class="cloth-brand text-muted">${escapeHtml(brand)}</p>` : `<p class="cloth-brand text-muted closet-no-brand">브랜드 미등록</p>`}
+          ${brand ? `<p class="cloth-brand">${escapeHtml(brand)}</p>` : `<p class="cloth-brand closet-no-brand">브랜드 미등록</p>`}
+          <h4 class="cloth-name">${escapeHtml(displayName)}</h4>
           <div class="cloth-meta-row">
-            ${item.thickness ? `<span class="cloth-chip chip-thickness">${escapeHtml(item.thickness)}</span>` : ""}
-            ${item.color ? `<span class="cloth-chip chip-color">${escapeHtml(item.color)}</span>` : ""}
+            ${item.color ? `<span class="cloth-swatch" style="--swatch:${COLOR_SWATCH[item.color] || "transparent"}" title="${escapeHtml(item.color)}"></span><span class="cloth-meta-text">${escapeHtml(item.color)}</span>` : ""}
+            ${item.thickness ? `<span class="cloth-meta-dot" aria-hidden="true">·</span><span class="cloth-meta-text">${escapeHtml(item.thickness)}</span>` : ""}
           </div>
+          <p class="cloth-wear ${wearClass(item.id)}">${wearText(item.id)}</p>
           ${moods.length ? `<div class="cloth-moods">${moods.slice(0, 3).map(mood => `<span class="mood-tag">#${escapeHtml(mood)}</span>`).join("")}${moods.length > 3 ? `<span class="mood-tag-more">+${moods.length - 3}</span>` : ""}</div>` : ""}
         </div>
       </a>`;
   }).join("")}</div>`;
+}
+
+function buildWearMap(logs) {
+  const map = new Map();
+  for (const log of logs || []) {
+    for (const id of log.itemIds || []) {
+      const cur = map.get(id) || { count: 0, lastDate: null };
+      cur.count += 1;
+      if (!cur.lastDate || log.wearDate > cur.lastDate) cur.lastDate = log.wearDate;
+      map.set(id, cur);
+    }
+  }
+  return map;
+}
+
+function daysSinceWorn(id) {
+  const w = wearMap.get(id);
+  if (!w || !w.lastDate) return null;
+  try { return diffDays(getKstDateString(), w.lastDate); } catch (e) { return null; }
+}
+
+// 오래 안 입은 순: 한 번도 안 입은 옷이 가장 먼저
+function wornSortKey(item) {
+  const d = daysSinceWorn(item.id);
+  return d === null ? -Infinity : -d;
+}
+
+function wearText(id) {
+  const w = wearMap.get(id);
+  const d = daysSinceWorn(id);
+  if (!w || d === null) return "아직 안 입음";
+  const when = d <= 0 ? "오늘" : d === 1 ? "어제" : `${d}일 전`;
+  return `${when} 착용 · ${w.count}회`;
+}
+
+function wearClass(id) {
+  const d = daysSinceWorn(id);
+  if (d === null) return "is-unworn";
+  return d >= 30 ? "is-stale" : "";
+}
+
+function renderActiveFilters(pageContainer, activeCategory, searchText) {
+  const box = pageContainer.querySelector("#closet-active-filters");
+  const chips = [];
+  if (activeCategory !== "전체") chips.push({ key: "category", label: activeCategory });
+  if (searchText.trim()) chips.push({ key: "search", label: `“${searchText.trim()}”` });
+  if (onlyIncomplete) chips.push({ key: "incomplete", label: "정보 부족만" });
+  if (!chips.length) { box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = chips.map(c => `<button type="button" class="filter-chip" data-clear="${c.key}" aria-label="${escapeHtml(c.label)} 필터 해제">${escapeHtml(c.label)} <span aria-hidden="true">✕</span></button>`).join("")
+    + (chips.length > 1 ? `<button type="button" class="filter-chip-clear" data-clear="all">모두 지우기</button>` : "");
+}
+
+function restoreScroll() {
+  try {
+    const y = Number(sessionStorage.getItem(SCROLL_KEY));
+    sessionStorage.removeItem(SCROLL_KEY);
+    if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
+  } catch (e) {}
 }
 
 function valueOf(value) {
