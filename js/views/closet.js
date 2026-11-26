@@ -7,6 +7,8 @@ import { getTopWorn } from "../wearStats.js";
 import { CATEGORIES } from "../config.js";
 
 let currentCategoryTab = "전체";
+// "NEEDS DETAILS" 칸을 누르면 두께 정보가 빈 옷만 모아 본다
+let onlyIncomplete = false;
 
 // 🔥 많이 입은 옷 표시: 착용 횟수 TOP 5 중, 최소 이 횟수 이상 입은 옷에만 붙인다
 const HOT_LIMIT = 5;
@@ -34,36 +36,34 @@ function defaultCols() {
 export async function renderClosetView(container) {
   container.innerHTML = `
     <div class="closet-page closet-page--refined">
+      <div class="closet-banner">
+        <img src="images/banner.webp" alt="" />
+      </div>
       <section class="closet-hero">
         <div class="closet-hero-copy">
-        <div class="closet-banner">
-          <img src="images/banner.webp" alt="" /> </div>
           <p class="closet-eyebrow">YOUR PERSONAL ARCHIVE</p>
           <h1 class="page-title">내 옷장<span class="closet-title-period">.</span></h1>
           <p class="page-subtitle text-muted">가지고 있는 옷을 기록하고, 나만의 스타일을 쌓아보세요.</p>
         </div>
         <div class="closet-hero-actions">
-          <a href="#/today" class="btn btn-secondary">오늘의 코디 <span aria-hidden="true">↗</span></a>
           <a href="#/cloth/new" class="btn btn-primary"><span aria-hidden="true">＋</span> 옷 등록</a>
         </div>
       </section>
 
       <section class="closet-overview" aria-label="옷장 요약">
-        <div class="closet-stat closet-stat--primary">
-          <span class="closet-stat-label">TOTAL PIECES</span>
+        <div class="closet-stat">
+          <span class="closet-stat-label">TOTAL</span>
           <div class="closet-stat-value"><strong id="closet-total-count">—</strong><span>벌</span></div>
-          <span class="closet-stat-note">내 옷장에 등록된 전체 옷</span>
         </div>
         <div class="closet-stat">
           <span class="closet-stat-label">CATEGORIES</span>
           <div class="closet-stat-value"><strong id="closet-category-count">—</strong><span>종류</span></div>
-          <span class="closet-stat-note">옷을 분류해 정리하기</span>
         </div>
-        <div class="closet-stat">
+        <button type="button" class="closet-stat closet-stat--action" id="closet-incomplete-filter" aria-pressed="false" title="두께 정보가 비어 있는 옷만 보기">
           <span class="closet-stat-label">NEEDS DETAILS</span>
           <div class="closet-stat-value"><strong id="closet-incomplete-count">—</strong><span>벌</span></div>
-          <span class="closet-stat-note">두께 정보가 비어 있는 옷</span>
-        </div>
+          <span class="closet-stat-note">눌러서 모아보기</span>
+        </button>
       </section>
 
       <section class="closet-library" aria-label="옷 목록">
@@ -181,6 +181,18 @@ export async function renderClosetView(container) {
     });
   });
 
+  const incompleteBtn = container.querySelector("#closet-incomplete-filter");
+  const syncIncompleteBtn = () => {
+    incompleteBtn.classList.toggle("active", onlyIncomplete);
+    incompleteBtn.setAttribute("aria-pressed", String(onlyIncomplete));
+  };
+  syncIncompleteBtn();
+  incompleteBtn.addEventListener("click", () => {
+    onlyIncomplete = !onlyIncomplete;
+    syncIncompleteBtn();
+    renderGrid(allClothes, currentCategoryTab, searchInput.value, sortSelect.value, gridContainer, container);
+  });
+
   searchInput.addEventListener("input", () => {
     renderGrid(allClothes, currentCategoryTab, searchInput.value, sortSelect.value, gridContainer, container);
   });
@@ -227,7 +239,8 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
     const categoryMatch = activeCategory === "전체" || item.category === activeCategory;
     const searchable = [item.name, item.brand, item.category, item.subcategory, item.color, item.thickness, ...(Array.isArray(item.moods) ? item.moods : [])]
       .filter(Boolean).join(" ").toLocaleLowerCase();
-    return categoryMatch && (!query || searchable.includes(query));
+    const detailMatch = !onlyIncomplete || !item.thickness;
+    return categoryMatch && detailMatch && (!query || searchable.includes(query));
   });
 
   filtered = [...filtered].sort((a, b) => {
@@ -237,7 +250,7 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
     return 0; // 기본값은 DB에서 반환된 순서를 유지
   });
 
-  pageContainer.querySelector("#closet-result-count").textContent = `${filtered.length} / ${clothes.length}벌`;
+  pageContainer.querySelector("#closet-result-count").textContent = `${onlyIncomplete ? "정보 부족 · " : ""}${filtered.length} / ${clothes.length}벌`;
 
   if (filtered.length === 0) {
     const hasQuery = Boolean(query);
@@ -267,9 +280,7 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
           ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" class="cloth-thumb" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ""}
           <div class="closet-image-fallback" ${image ? "hidden" : ""}>NO IMAGE</div>
           ${!item.thickness ? `<span class="badge badge-warning" title="두께 정보가 없어 날씨 추천에서 제외됩니다">정보 부족</span>` : ""}
-          <span class="badge badge-category">${escapeHtml(item.category || "기타")}</span><span class="badge badge-category">
-            ${escapeHtml(item.category || "기타")}${item.subcategory ? ` · ${escapeHtml(item.subcategory)}` : ""}
-              </span>
+          <span class="badge badge-category">${escapeHtml(item.category || "기타")}${item.subcategory ? ` · ${escapeHtml(item.subcategory)}` : ""}</span>
           ${hot ? `<span class="badge-hot" title="가장 많이 입은 옷 ${hot.rank}위 · ${hot.count}회" aria-label="가장 많이 입은 옷 ${hot.rank}위, ${hot.count}회 착용"><span aria-hidden="true">🔥</span><span class="badge-hot-rank" aria-hidden="true">${hot.rank}</span></span>` : ""}
         </div>
         <div class="cloth-info">
