@@ -130,6 +130,8 @@ async function router() {
   // 로그인 상태가 아닐 때: 로그인 화면만 허용
   if (!currentUser) {
     if (hash !== "#/login") {
+      // 로그인 후 원래 가려던 화면으로 돌아가기 (예: 무신사 가져오기로 열린 #/cloth/new)
+      sessionStorage.setItem("afterLoginHash", hash);
       window.location.hash = "#/login";
       return;
     }
@@ -140,16 +142,19 @@ async function router() {
 
   // 로그인 상태일 때: #/login 또는 빈 해시는 #/closet으로 리다이렉트
   if (hash === "#/login" || hash === "#" || hash === "" || hash === "#/") {
-    window.location.hash = "#/closet";
+    const back = sessionStorage.getItem("afterLoginHash");
+    sessionStorage.removeItem("afterLoginHash");
+    window.location.hash = back && back !== "#/login" ? back : "#/closet";
     return;
   }
 
   updateNavbar(hash);
 
-  // 라우팅 분기
-  if (hash === "#/closet") {
+  // 라우팅 분기 (#/cloth/new?import=musinsa 처럼 뒤에 붙은 값은 무시하고 경로만 본다)
+  const path = hash.split("?")[0];
+  if (path === "#/closet") {
     await renderClosetView(appContainer);
-  } else if (hash === "#/cloth/new") {
+  } else if (path === "#/cloth/new") {
     await renderClothFormView(appContainer, { mode: "new" });
   } else if (hash.startsWith("#/cloth/")) {
     const id = hash.replace("#/cloth/", "").split("?")[0];

@@ -237,3 +237,11 @@ AI Logic을 위해 SDK를 **13.1.0**으로 맞췄습니다. `firebase.js`, `auth
 - 저장소에 올려도 되는 값: `firebaseConfig`, reCAPTCHA **사이트 키**.
 - 저장소에 올리면 안 되는 값: reCAPTCHA **비밀 키**, App Check **디버그 토큰**, 관리자 서비스 계정 키, 개인 이메일·비밀번호.
 - 모든 데이터 접근은 Firestore 보안 규칙(본인 UID만 허용)과 API 키 제한이 지킵니다.
+
+## 🛍️ 무신사에서 가져오기 (선택)
+
+크롬 확장 **무신사 도우미**(Ricochet-cloud/musinsa-helper)의 **👕 옷장에 담기** 버튼을 누르면, 이 사이트의 새 옷 등록 화면(`#/cloth/new?import=musinsa`)이 상품명·브랜드·카테고리(추정)·색상(추정)·사진·메모(상품 링크)가 채워진 채로 열립니다. 두께·계절·무드는 직접 고른 뒤 **등록 완료**를 누릅니다.
+
+- 확장과는 `window.postMessage`(`CLOSET_IMPORT_READY` → `CLOSET_IMPORT_DATA`)로만 주고받고, 저장은 기존 등록 로직(`addCloth`)을 그대로 씁니다.
+- 무신사 카테고리 → 옷장 카테고리 변환 규칙은 `js/importMap.js`에 있습니다.
+- 로그인이 풀려 있으면 로그인 후 원래 화면(등록 화면)으로 돌아옵니다.

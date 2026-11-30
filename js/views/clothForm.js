@@ -9,6 +9,7 @@ import { addCloth, updateCloth, getCloth, deleteCloth, getOutfitLogs, summarizeW
 import { formatLogDate } from "../dateUtil.js";
 import { getImage } from "../imageStore.js";
 import { processClothImage } from "../imageResize.js";
+import { mapMusinsaItem } from "../importMap.js";
 import { 
   CATEGORIES, 
   SUBCATEGORIES,
@@ -35,6 +36,7 @@ export async function renderClothFormView(container, params = {}) {
       </div>
 
       <div id="form-content" style="${isEdit ? 'display: none;' : ''}">
+        <div id="import-notice" class="alert alert-warning" style="display: none;"></div>
         <div id="form-alert" class="alert alert-danger" style="display: none;"></div>
 
         <form id="cloth-form" class="cloth-form-grid" novalidate>
@@ -379,7 +381,11 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
   photoInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    await processAndPreview(file);
+  });
 
+  // 사진(File 또는 Blob)을 압축해서 미리보기에 표시 — 직접 선택·무신사 가져오기 공용
+  async function processAndPreview(file) {
     loadingOverlay.style.display = "flex";
     loadingText.textContent = `사진 압축 중... (${(file.size / (1024 * 1024)).toFixed(1)}MB)`;
     formAlert.style.display = "none";
@@ -403,7 +409,71 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
     } finally {
       loadingOverlay.style.display = "none";
     }
-  });
+  }
+
+  /* ------------------------------------------------------------------
+     무신사에서 가져오기 (크롬 확장 "무신사 도우미"의 옷장 담기)
+     확장의 콘텐츠 스크립트와 window.postMessage 로 주고받는다.
+     1) 폼이 준비되면 CLOSET_IMPORT_READY 를 보냄
+     2) 확장이 가져올 상품이 있으면 CLOSET_IMPORT_DATA 로 상품 정보를 보냄
+     확장이 없거나 가져올 상품이 없으면 아무 일도 일어나지 않는다.
+     ------------------------------------------------------------------ */
+  function listenForImport() {
+    const onMessage = async (event) => {
+      if (event.source !== window || event.data?.type !== "CLOSET_IMPORT_DATA") return;
+      window.removeEventListener("message", onMessage);
+      if (!event.data.payload || !clothForm.isConnected) return;
+      try {
+        await applyImport(event.data.payload);
+      } catch (err) {
+        console.error("무신사 가져오기 실패:", err);
+        formAlert.textContent = "무신사 상품 정보를 채우지 못했습니다: " + (err.message || err);
+        formAlert.style.display = "block";
+      }
+    };
+    window.addEventListener("message", onMessage);
+    setTimeout(() => window.removeEventListener("message", onMessage), 5000);
+    window.postMessage({ type: "CLOSET_IMPORT_READY" }, window.location.origin);
+  }
+
+  async function applyImport(p) {
+    // 무신사 상품 주소만 링크로 쓴다
+    if (!/^https:\/\/www\.musinsa\.com\/products\/\d+$/.test(p.url || "")) p.url = "https://www.musinsa.com";
+    const mapped = mapMusinsaItem(p);
+
+    const notice = container.querySelector("#import-notice");
+    notice.textContent = "";
+    notice.append(
+      "무신사에서 가져온 정보예요. 카테고리는 추정값이니 확인하고, 두께·계절·무드를 골라 등록하세요. ",
+      Object.assign(document.createElement("a"), {
+        href: p.url, target: "_blank", rel: "noopener", textContent: "상품 페이지 보기"
+      })
+    );
+    notice.style.display = "block";
+
+    clothForm.elements["name"].value = cleanProductName(p.name).slice(0, 50);
+    clothForm.elements["brand"].value = (p.brand || "").slice(0, 50);
+
+    if (mapped.category) {
+      const catRadio = clothForm.querySelector(`input[name="category"][value="${mapped.category}"]`);
+      if (catRadio) {
+        catRadio.checked = true;
+        updateSubcategoryOptions(mapped.category, mapped.subcategory);
+      }
+    }
+    if (mapped.color) clothForm.elements["color"].value = mapped.color;
+
+    const memoLines = [`무신사 ${p.url}`];
+    if (p.price) memoLines.push(`담을 때 판매가 ${Number(p.price).toLocaleString("ko-KR")}원`);
+    clothForm.elements["memo"].value = memoLines.join("\n");
+
+    if (p.imageDataUrl) {
+      const blob = await (await fetch(p.imageDataUrl)).blob();
+      await processAndPreview(blob);
+    }
+  }
+
+  if (!isEdit) listenForImport();
 
   // 수정 모드일 때 기존 데이터 불러오기
   if (isEdit) {
@@ -590,6 +660,16 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   });
+}
+
+// "[기획] 데일리 니트 - 12 COLOR" → "데일리 니트" 처럼 판매용 문구를 걷어낸다
+function cleanProductName(name) {
+  return String(name || "")
+    .replace(/\[[^\]]*\]|【[^】]*】/g, " ")
+    .replace(/\(\s*[^)]*(추가|기획|단독|재입고|리뉴얼|ver\.?)[^)]*\)/gi, " ")
+    .replace(/[\s_\-/]*\(?\s*\d+\s*(colou?rs?|컬러|col)\s*\)?\s*$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function escapeHtml(str) {
