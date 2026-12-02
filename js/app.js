@@ -33,6 +33,9 @@ function setTheme(theme) {
     document.documentElement.removeAttribute("data-theme");
     localStorage.setItem("theme", "light");
   }
+  // 브라우저 상단 바 색도 테마에 맞춤
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#10151F" : "#1B2A49");
 }
 
 function getCurrentTheme() {

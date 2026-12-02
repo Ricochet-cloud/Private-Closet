@@ -32,6 +32,7 @@
   --color-border-dark: #BFB7A6;     /* Darker Divider Line */
   --color-white: #FFFFFF;           /* Pure White */
   --color-transparent: transparent; /* Transparent */
+  --color-photo-bg: #EEE9DF;        /* 옷 사진 뒷배경 */
 
   /* 2. Fonts */
   --font-serif: 'Playfair Display', 'Noto Serif KR', 'Times New Roman', 'Batang', Georgia, serif;
@@ -83,34 +84,39 @@
 
 /* Dark Mode Theme - Polo Ralph Lauren Forest Green & Cream Yellow */
 [data-theme="dark"] {
-  /* Colors for Dark Mode - Classic Dark Green with Warm Yellow Accents */
-  --color-bg: #0F1F14;              /* Deep Forest Green Background */
-  --color-surface: #1A3025;         /* Forest Green Card & Input Background */
-  --color-surface-hover: #254833;   /* Forest Green Hover Surface */
-  --color-text: #F5EDD0;            /* Warm Cream Yellow Text */
-  --color-text-muted: #D4C4A0;      /* Light Muted Text */
-  --color-text-subtle: #B8A890;     /* Light Subtle Text */
+  /* 다크모드 = 라이트모드의 "밤 버전"
+     - 라이트의 네이비가 배경으로, 크림이 글자·주요 버튼으로 자리를 바꾼다
+     - 브라스(금색)는 두 모드 공통 포인트라 그대로, 밝기만 살짝 올림
+     - 그린·버건디는 같은 색 계열에서 채도를 낮춘 밝은 톤 */
+  --color-bg: #10151F;              /* Midnight Navy Background */
+  --color-surface: #171E2B;         /* Card & Input Background */
+  --color-surface-hover: #1F2838;   /* Hover Surface */
+  --color-text: #EDE6D6;            /* Cream Text (라이트 배경색 계열) */
+  --color-text-muted: #A9A291;      /* Muted Text */
+  --color-text-subtle: #8A8578;     /* Subtle Text */
 
-  --color-navy: #A8D8A8;            /* Light Green for Dark Mode */
-  --color-navy-dark: #C4E8C4;       /* Lightened Green hover */
-  --color-navy-tint: #1A3A2A;       /* Dark Green Tint */
+  --color-navy: #E6DCC6;            /* 주요 버튼·강조 = 크림 (라이트와 역할 반전) */
+  --color-navy-dark: #F5EEDD;       /* Hover */
+  --color-navy-tint: #1E2738;       /* Soft Tint */
 
-  --color-forest: #B8D8B0;          /* Light Sage Green */
-  --color-forest-dark: #D0E8C8;     /* Light Sage hover */
-  --color-forest-tint: #1A3A28;     /* Dark Green Tint */
+  --color-forest: #8FB59B;          /* Muted Sage */
+  --color-forest-dark: #A9C9B2;     /* Hover */
+  --color-forest-tint: #18271F;     /* Tint */
 
-  --color-burgundy: #D88FA3;        /* Light Wine Red */
-  --color-burgundy-dark: #E8AEC0;   /* Light Wine hover */
-  --color-burgundy-tint: #452A38;   /* Dark Wine Tint */
+  --color-burgundy: #D98B95;        /* Muted Wine */
+  --color-burgundy-dark: #E7A7AF;   /* Hover */
+  --color-burgundy-tint: #2E1A1F;   /* Tint */
 
-  --color-brass: #F4D47F;           /* Warm Yellow (Cream Yellow) */
-  --color-brass-dark: #FFEAA7;      /* Light Yellow hover */
-  --color-brass-tint: #3D3A28;      /* Dark Yellow Tint */
+  --color-brass: #C9A66B;           /* Brass (공통 포인트) */
+  --color-brass-dark: #D7B985;      /* 글자용 브라스 (어두운 배경에서 더 밝게) */
+  --color-brass-tint: #262116;      /* Tint */
 
-  --color-border: #2A4630;          /* Forest Green Border */
-  --color-border-dark: #3A5640;     /* Darker Forest Green Border */
-  --color-white: #0F1F14;           /* Dark White (same as bg) */
-  --color-transparent: transparent; /* Transparent */
+  --color-border: #2A3242;          /* Line Border */
+  --color-border-dark: #3A4457;     /* Divider */
+  --color-white: #10151F;           /* 버튼 위 글자 = 배경색 */
+  --color-transparent: transparent;
+
+  --color-photo-bg: #D6CEBE;        /* 옷 사진 뒷배경 (라이트보다 한 톤 어둡게) */
 }
 
 /* Base Reset & Foundations */
@@ -2247,7 +2253,7 @@ button, input, select, textarea {
 .closet-page--refined .cloth-grid { gap: 18px; }
 .closet-page--refined .cloth-card { min-width: 0; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .closet-page--refined .cloth-card:hover { transform: translateY(-3px); }
-.closet-page--refined .cloth-thumb-wrap { position: relative; overflow: hidden; background: #eee9df; }
+.closet-page--refined .cloth-thumb-wrap { position: relative; overflow: hidden; background: var(--color-photo-bg); }
 .closet-page--refined .cloth-thumb { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .closet-page--refined .closet-image-fallback { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; color: var(--color-text-subtle); font-family: var(--font-serif); font-size: 11px; letter-spacing: .16em; background: repeating-linear-gradient(135deg, #eee9df, #eee9df 10px, #e8e2d7 10px, #e8e2d7 20px); }
 .closet-page--refined .closet-image-fallback[hidden] { display: none; }
@@ -2478,7 +2484,7 @@ button, input, select, textarea {
 .today-hint-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 8px; }
 .today-hint-row::-webkit-scrollbar { display: none; }
 .today-hint-item { flex: 0 0 92px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.today-hint-item img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #eee9df; margin-bottom: 4px; transition: opacity var(--transition-fast); }
+.today-hint-item img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--color-photo-bg); margin-bottom: 4px; transition: opacity var(--transition-fast); }
 .today-hint-item:hover img { opacity: .85; }
 .today-hint-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-hint-note { font-size: 11px; color: var(--color-brass-dark); font-weight: 600; }
@@ -2487,7 +2493,7 @@ button, input, select, textarea {
 .today-page .outfit-cards-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
 .today-page .ai-outfit-card { padding: 0; overflow: hidden; }
 .ai-look-strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; background: var(--color-border); }
-.ai-look-item { position: relative; margin: 0; background: #eee9df; }
+.ai-look-item { position: relative; margin: 0; background: var(--color-photo-bg); }
 .ai-look-item img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 .ai-look-item figcaption { padding: 8px 10px 10px; background: var(--color-surface); display: flex; flex-direction: column; gap: 1px; min-height: 52px; }
 .ai-look-item .ai-layer-role { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--color-brass-dark); }
@@ -2515,3 +2521,10 @@ button, input, select, textarea {
   .today-page .ai-photo-hint { display: none; }
   .today-page .ai-photo-row .btn { margin-left: auto; }
 }
+
+/* 다크모드: 밝은 옷 사진이 눈부시지 않게 살짝 낮춤 */
+[data-theme="dark"] .cloth-thumb,
+[data-theme="dark"] .ai-look-item img,
+[data-theme="dark"] .today-hint-item img,
+[data-theme="dark"] .closet-hero-img { filter: brightness(.9); }
+[data-theme="dark"] .closet-page--refined .closet-image-fallback { background: repeating-linear-gradient(135deg, #1B2231, #1B2231 10px, #1F2738 10px, #1F2738 20px); }
