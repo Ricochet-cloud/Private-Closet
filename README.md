@@ -273,3 +273,9 @@ AI Logic을 위해 SDK를 **13.1.0**으로 맞췄습니다. `firebase.js`, `auth
 - 확장과는 `window.postMessage`(`CLOSET_IMPORT_READY` → `CLOSET_IMPORT_DATA`)로만 주고받고, 저장은 기존 등록 로직(`addCloth`)을 그대로 씁니다.
 - 무신사 카테고리 → 옷장 카테고리 변환 규칙은 `js/importMap.js`에 있습니다.
 - 로그인이 풀려 있으면 로그인 후 원래 화면(등록 화면)으로 돌아옵니다.
+
+---
+
+## 📄 라이선스
+
+[MIT License](LICENSE) — 자유롭게 쓰고, 고치고, 나눠도 됩니다. 저작권 표시(LICENSE 파일)만 남겨 주세요.
