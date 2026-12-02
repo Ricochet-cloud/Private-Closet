@@ -2528,3 +2528,7 @@ button, input, select, textarea {
 [data-theme="dark"] .today-hint-item img,
 [data-theme="dark"] .closet-hero-img { filter: brightness(.9); }
 [data-theme="dark"] .closet-page--refined .closet-image-fallback { background: repeating-linear-gradient(135deg, #1B2231, #1B2231 10px, #1F2738 10px, #1F2738 20px); }
+
+/* 테마 전환 버튼: 정사각 아이콘 버튼 */
+.theme-toggle { width: 36px; min-width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.theme-toggle svg { display: block; }

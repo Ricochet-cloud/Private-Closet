@@ -38,6 +38,10 @@ function setTheme(theme) {
   if (meta) meta.setAttribute("content", theme === "dark" ? "#10151F" : "#1B2A49");
 }
 
+// 테마 버튼 아이콘: 이모지 대신 얇은 선 아이콘 (글자색을 따라감)
+const MOON_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>`;
+const SUN_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>`;
+
 function getCurrentTheme() {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
@@ -81,8 +85,10 @@ function updateNavbar(hash) {
           <span class="user-email text-xs text-muted" title="${currentUser.email || ''}">
             ${currentUser.email || '사용자'}
           </span>
-          <button id="btn-theme-toggle" class="btn btn-secondary btn-sm" title="다크모드 토글">
-            ${getCurrentTheme() === "dark" ? "☀️" : "🌙"}
+          <button id="btn-theme-toggle" class="btn btn-secondary btn-sm theme-toggle"
+            title="${getCurrentTheme() === "dark" ? "라이트 모드로" : "다크 모드로"}"
+            aria-label="${getCurrentTheme() === "dark" ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기"}">
+            ${getCurrentTheme() === "dark" ? SUN_ICON : MOON_ICON}
           </button>
           <button id="btn-logout" class="btn btn-secondary btn-sm">
             로그아웃
