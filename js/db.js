@@ -245,15 +245,34 @@ export async function saveOutfitLog(entry) {
     throw new Error("기록할 옷을 1벌 이상 선택해주세요.");
   }
 
+  // merge: 같은 날짜를 다시 기록해도 블로그 메모(blogMemo/blogSide)는 남긴다
   await setDoc(doc(db, OUTFIT_LOGS_COLLECTION, wearDate), {
     wearDate,
     itemIds: entry.itemIds,
     weatherSummary: entry.weatherSummary || "",
     moodLabel: entry.moodLabel || "",
     createdAt: serverTimestamp()
-  });
+  }, { merge: true });
 
   return wearDate;
+}
+
+/**
+ * 착용 기록에 블로그용 메모 저장 (입은 옷·날씨 등 다른 값은 건드리지 않는다)
+ * @param {string} wearDate YYYY-MM-DD
+ * @param {{blogMemo?: string, blogSide?: string}} memo 한 줄 코멘트 / 곁다리 메모
+ */
+export async function saveOutfitLogMemo(wearDate, memo) {
+  assertDbAvailable();
+  if (!DATE_ID_PATTERN.test(wearDate || "")) {
+    throw new Error("착용 날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)");
+  }
+  const clip = (v) => String(v || "").trim().slice(0, 300);
+  await updateDoc(doc(db, OUTFIT_LOGS_COLLECTION, wearDate), {
+    blogMemo: clip(memo?.blogMemo),
+    blogSide: clip(memo?.blogSide)
+  });
+  return true;
 }
 
 /**

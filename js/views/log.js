@@ -5,9 +5,11 @@
  * - 이미 삭제된 옷의 ID는 "삭제된 옷"으로 표시
  * - 기록 삭제(취소)
  * - 추천과 별개로 실제 입은 옷을 직접 골라 날짜별로 기록
+ * - 날짜별 블로그 메모(한 줄 코멘트 / 곁다리)와 주간 블로그 초안 복사
  */
 
-import { getClothes, getOutfitLogs, saveOutfitLog, deleteOutfitLog } from "../db.js";
+import { getClothes, getOutfitLogs, saveOutfitLog, deleteOutfitLog, saveOutfitLogMemo } from "../db.js";
+import { weekStart, weekLabel, weekRangeText, logsInWeek, addDays, buildWeeklyDraft } from "../blogExport.js";
 import { fetchTodayWeather } from "../weather.js";
 import { getKstDateString, formatLogDate } from "../dateUtil.js";
 import { CATEGORIES, MANUAL_LOG_LABEL } from "../config.js";
@@ -31,6 +33,8 @@ export async function renderLogView(container) {
 
       <div id="manual-log-panel" class="manual-log-panel" style="display: none;"></div>
 
+      <div id="blog-week-container"></div>
+
       <div id="top-worn-container"></div>
 
       <div id="log-list-container">
@@ -43,6 +47,7 @@ export async function renderLogView(container) {
   `;
 
   const topWornContainer = container.querySelector("#top-worn-container");
+  const blogWeekContainer = container.querySelector("#blog-week-container");
   const listContainer = container.querySelector("#log-list-container");
   const panel = container.querySelector("#manual-log-panel");
   const toggleBtn = container.querySelector("#btn-toggle-manual-log");
@@ -145,9 +150,81 @@ export async function renderLogView(container) {
     }
   });
 
+  // ----- 블로그 주간 초안 -----
+  const thisMonday = weekStart(todayStr);
+  let blogMonday = thisMonday;
+
+  function renderBlogWeek() {
+    if (!blogWeekContainer) return;
+    if (logs.length === 0) {
+      blogWeekContainer.innerHTML = "";
+      return;
+    }
+
+    const weekLogs = logsInWeek(logs, blogMonday);
+    const byDate = new Map(weekLogs.map(log => [log.wearDate, log]));
+    const days = ["월", "화", "수", "목", "금", "토", "일"].map((ko, i) => {
+      const date = addDays(blogMonday, i);
+      const log = byDate.get(date);
+      const state = !log ? "none" : (log.blogMemo || log.blogSide) ? "memo" : "worn";
+      return { ko, state };
+    });
+    const memoCount = weekLogs.filter(l => l.blogMemo).length;
+    const sideCount = weekLogs.filter(l => l.blogSide).length;
+
+    blogWeekContainer.innerHTML = `
+      <section class="blog-week-card" aria-label="블로그 주간 초안">
+        <div class="blog-week-header">
+          <h2 class="top-worn-title">블로그 주간 초안</h2>
+          <div class="blog-week-nav">
+            <button type="button" class="blog-week-arrow" data-week="-1" aria-label="이전 주">‹</button>
+            <span class="blog-week-label">${escapeHtml(weekLabel(blogMonday))}<small>${escapeHtml(weekRangeText(blogMonday))}</small></span>
+            <button type="button" class="blog-week-arrow" data-week="1" aria-label="다음 주" ${blogMonday >= thisMonday ? "disabled" : ""}>›</button>
+          </div>
+        </div>
+        <div class="blog-week-days">
+          ${days.map(d => `<span class="blog-week-day is-${d.state}" title="${d.state === "none" ? "기록 없음" : d.state === "memo" ? "메모 있음" : "메모 없음"}">${d.ko}</span>`).join("")}
+        </div>
+        <div class="blog-week-actions">
+          <span class="text-xs text-muted">기록 ${weekLogs.length}일 · 메모 ${memoCount}일${sideCount ? ` · 곁다리 ${sideCount}` : ""}</span>
+          <button type="button" id="btn-copy-week" class="btn btn-primary btn-sm" ${weekLogs.length === 0 ? "disabled" : ""}>초안 복사</button>
+        </div>
+        <p class="text-xs text-muted blog-week-hint">기록마다 아래 "메모"로 한 줄 코멘트를 남겨두면 초안에 같이 들어가요.</p>
+        <textarea class="form-control blog-week-fallback" readonly style="display:none;"></textarea>
+      </section>
+    `;
+  }
+
+  blogWeekContainer.addEventListener("click", async (e) => {
+    const arrow = e.target.closest(".blog-week-arrow");
+    if (arrow && !arrow.disabled) {
+      blogMonday = addDays(blogMonday, Number(arrow.getAttribute("data-week")) * 7);
+      if (blogMonday > thisMonday) blogMonday = thisMonday;
+      renderBlogWeek();
+      return;
+    }
+
+    const copyBtn = e.target.closest("#btn-copy-week");
+    if (!copyBtn || copyBtn.disabled) return;
+    const draft = buildWeeklyDraft(logsInWeek(logs, blogMonday), clothMap, blogMonday);
+    try {
+      await navigator.clipboard.writeText(draft);
+      copyBtn.textContent = "복사됨 ✓";
+      setTimeout(() => { copyBtn.textContent = "초안 복사"; }, 2000);
+    } catch (_) {
+      // 클립보드를 못 쓰면 직접 복사할 수 있게 보여준다
+      const ta = blogWeekContainer.querySelector(".blog-week-fallback");
+      ta.value = draft;
+      ta.style.display = "block";
+      ta.focus();
+      ta.select();
+    }
+  });
+
   // ----- 기록 리스트 -----
   function renderList() {
     renderTopWorn();
+    renderBlogWeek();
 
     if (logs.length === 0) {
       listContainer.innerHTML = `
@@ -187,10 +264,26 @@ export async function renderLogView(container) {
                   ${log.moodLabel ? `<span class="log-mood-text">${escapeHtml(log.moodLabel)}</span>` : ""}
                   ${log.weatherSummary ? `<span class="log-weather-text">${escapeHtml(log.weatherSummary)}</span>` : ""}
                   <span class="log-item-names">${names.map(escapeHtml).join(" + ")}</span>
+                  ${log.blogMemo ? `<span class="log-blog-memo">📝 ${escapeHtml(log.blogMemo)}</span>` : ""}
+                  ${log.blogSide ? `<span class="log-blog-memo">＋ ${escapeHtml(log.blogSide)}</span>` : ""}
                 </div>
               </div>
 
-              <button type="button" class="btn btn-secondary btn-sm btn-log-delete" data-date="${escapeHtml(log.wearDate)}">기록 삭제</button>
+              <div class="log-entry-actions">
+                <button type="button" class="btn btn-secondary btn-sm btn-log-memo" data-date="${escapeHtml(log.wearDate)}">${log.blogMemo || log.blogSide ? "메모 수정" : "메모"}</button>
+                <button type="button" class="btn btn-secondary btn-sm btn-log-delete" data-date="${escapeHtml(log.wearDate)}">기록 삭제</button>
+              </div>
+
+              <div class="log-memo-editor" data-date="${escapeHtml(log.wearDate)}" style="display: none;">
+                <input type="text" class="form-control form-control-sm log-memo-input" maxlength="300"
+                  placeholder="한 줄 코멘트 (예: 오늘은 복싱선수 룩.)" value="${escapeHtml(log.blogMemo || "")}" />
+                <input type="text" class="form-control form-control-sm log-side-input" maxlength="300"
+                  placeholder="곁다리 (선택, 예: 9060 케어 해줬다)" value="${escapeHtml(log.blogSide || "")}" />
+                <div class="log-memo-buttons">
+                  <button type="button" class="btn btn-secondary btn-sm btn-memo-cancel">닫기</button>
+                  <button type="button" class="btn btn-primary btn-sm btn-memo-save">저장</button>
+                </div>
+              </div>
             </div>
           `;
         }).join("")}
@@ -199,6 +292,46 @@ export async function renderLogView(container) {
   }
 
   listContainer.addEventListener("click", async (e) => {
+    // 블로그 메모 열기 / 닫기 / 저장
+    const memoBtn = e.target.closest(".btn-log-memo");
+    if (memoBtn) {
+      const editor = listContainer.querySelector(`.log-memo-editor[data-date="${memoBtn.getAttribute("data-date")}"]`);
+      if (editor) {
+        const open = editor.style.display === "none";
+        editor.style.display = open ? "flex" : "none";
+        if (open) editor.querySelector(".log-memo-input").focus();
+      }
+      return;
+    }
+    if (e.target.closest(".btn-memo-cancel")) {
+      e.target.closest(".log-memo-editor").style.display = "none";
+      return;
+    }
+    const memoSave = e.target.closest(".btn-memo-save");
+    if (memoSave) {
+      const editor = memoSave.closest(".log-memo-editor");
+      const date = editor.getAttribute("data-date");
+      const memo = {
+        blogMemo: editor.querySelector(".log-memo-input").value,
+        blogSide: editor.querySelector(".log-side-input").value
+      };
+      memoSave.disabled = true;
+      memoSave.textContent = "저장 중...";
+      try {
+        await saveOutfitLogMemo(date, memo);
+        logs = logs.map(log => log.wearDate === date
+          ? { ...log, blogMemo: memo.blogMemo.trim(), blogSide: memo.blogSide.trim() }
+          : log);
+        renderList();
+      } catch (err) {
+        console.error("메모 저장 실패:", err);
+        alert("메모를 저장하지 못했습니다: " + (err.message || "다시 시도해주세요."));
+        memoSave.disabled = false;
+        memoSave.textContent = "저장";
+      }
+      return;
+    }
+
     const delBtn = e.target.closest(".btn-log-delete");
     if (!delBtn) return;
 
@@ -365,6 +498,11 @@ export async function renderLogView(container) {
       const entry = { wearDate: date, itemIds, weatherSummary, moodLabel: MANUAL_LOG_LABEL };
       await saveOutfitLog(entry);
 
+      // 같은 날짜를 다시 기록해도 블로그 메모는 남아 있다 (db.js에서 merge 저장)
+      if (existing) {
+        entry.blogMemo = existing.blogMemo || "";
+        entry.blogSide = existing.blogSide || "";
+      }
       logs = [entry, ...logs.filter(log => log.wearDate !== date)]
         .sort((a, b) => (a.wearDate < b.wearDate ? 1 : a.wearDate > b.wearDate ? -1 : 0));
       renderList();

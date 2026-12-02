@@ -2532,3 +2532,150 @@ button, input, select, textarea {
 /* 테마 전환 버튼: 정사각 아이콘 버튼 */
 .theme-toggle { width: 36px; min-width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .theme-toggle svg { display: block; }
+
+/* ==========================================================================
+   블로그 주간 초안 / 날짜별 블로그 메모
+   ========================================================================== */
+.blog-week-card {
+  background-color: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-5);
+  margin-bottom: var(--spacing-6);
+}
+
+.blog-week-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  padding-bottom: var(--spacing-2);
+  margin-bottom: var(--spacing-3);
+  border-bottom: var(--border-thin) solid var(--color-border);
+}
+
+.blog-week-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.blog-week-arrow {
+  width: var(--touch-target-min);
+  height: 36px;
+  border: var(--border-thin) solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.blog-week-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.blog-week-label {
+  min-width: 120px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--color-navy);
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.blog-week-label small {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.blog-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--spacing-1);
+  margin-bottom: var(--spacing-3);
+}
+
+.blog-week-day {
+  text-align: center;
+  padding: var(--spacing-2) 0;
+  font-size: var(--font-size-sm);
+  border: var(--border-thin) solid var(--color-border);
+  color: var(--color-text-subtle);
+}
+
+.blog-week-day.is-worn {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.blog-week-day.is-memo {
+  color: var(--color-white);
+  background: var(--color-forest);
+  border-color: var(--color-forest);
+}
+
+[data-theme="dark"] .blog-week-day.is-memo {
+  color: var(--color-bg);
+}
+
+.blog-week-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.blog-week-hint {
+  margin-top: var(--spacing-2);
+}
+
+.blog-week-fallback {
+  margin-top: var(--spacing-3);
+  min-height: 160px;
+  font-size: var(--font-size-xs);
+}
+
+.log-blog-memo {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.log-entry-actions {
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.log-memo-editor {
+  flex-basis: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  background: var(--color-surface);
+  border: var(--border-thin) solid var(--color-border);
+}
+
+.log-memo-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+@media (max-width: 640px) {
+  .log-entry-actions {
+    align-self: flex-end;
+  }
+
+  /* 아이폰 사파리는 16px보다 작은 입력칸을 누르면 화면을 확대한다 */
+  .log-memo-editor .form-control {
+    font-size: 16px;
+  }
+}
