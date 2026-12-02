@@ -5,6 +5,34 @@
 
 ---
 
+## 🚀 빠른 시작: 포크해서 내 옷장 만들기
+
+코딩을 몰라도 **브라우저만으로** 따라 할 수 있습니다. 비용은 들지 않습니다(Firebase 무료 요금제 + GitHub Pages).
+자세한 설명은 아래 **처음 설정하는 순서**에 있고, 여기는 체크리스트입니다.
+
+1. **포크**: 이 저장소 오른쪽 위 **Fork** → 내 계정으로 복사합니다.
+2. **Firebase 프로젝트 만들기**: [Firebase 콘솔](https://console.firebase.google.com/)에서 새 프로젝트 → 웹 앱(`</>`) 1개 등록.
+3. **로그인 계정 만들기**: Authentication → 이메일/비밀번호 사용 → 사용자 추가 → **UID 복사**.
+4. **DB 만들기**: Firestore Database → 데이터베이스 만들기 → 위치 `asia-northeast3 (서울)`.
+5. **내 값으로 바꿀 곳** (GitHub 웹에서 파일 열고 ✏️ 연필 버튼으로 수정 → Commit)
+
+   | 파일 | 바꿀 것 |
+   |---|---|
+   | `js/firebase.js` | `firebaseConfig` 전체 → 2번에서 받은 내 값 |
+   | `firestore.rules` | `'OWNER_UID'` → 3번에서 복사한 내 UID (이 내용을 콘솔 **Firestore → 규칙**에 붙여 넣고 **게시**) |
+   | `js/config.js` | `AI_CONFIG.stylePreference` → 내 스타일 취향 한 줄 |
+   | `js/config.js` | `AI_CONFIG.appCheck.recaptchaEnterpriseSiteKey` → 내 사이트 키 (AI 추천을 안 쓰면 `""`로 비우기) |
+
+6. **사이트 열기**: 내 저장소 **Settings → Pages** → `main` / `/(root)` → Save. 1~2분 뒤 `https://내아이디.github.io/private-closet/`.
+7. **도메인 허용**: Authentication → 설정 → 승인된 도메인에 `내아이디.github.io` 추가.
+8. **(선택) AI 추천 켜기**: 아래 **🤖 AI 코디 추천 설정**의 AI Logic·App Check·API 키 제한을 따라 합니다. 안 켜도 **기존 방식(점수) 추천**은 그대로 동작합니다.
+9. **아이폰에서 앱처럼 쓰기**: 사파리로 사이트 열기 → 공유 → **홈 화면에 추가**.
+
+> 💡 원작자의 Firebase 설정이 남아 있는 채로 내 주소에 배포하면 로그인 화면에 **“Firebase 설정 필요”** 가 뜹니다. 5번의 `js/firebase.js`를 바꿨는지 확인하세요.
+> 내 옷과 사진은 **내 Firebase 프로젝트에만** 저장되고, 이 저장소나 원작자에게는 전달되지 않습니다.
+
+---
+
 ## ✨ 기능 한눈에 보기
 
 | 화면 | 주소 | 하는 일 |

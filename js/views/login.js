@@ -21,6 +21,7 @@ export function renderLoginView(container) {
           <div class="alert alert-warning">
             <strong>⚠️ Firebase 설정 필요</strong>
             <p><code>js/firebase.js</code> 파일의 <code>firebaseConfig</code>에 본인의 Firebase 프로젝트 설정 정보를 입력해주세요.</p>
+            <p class="text-xs">포크해서 쓰는 중이라면 README의 <strong>“빠른 시작”</strong>을 순서대로 따라 하면 돼요.</p>
           </div>
         ` : ''}
 

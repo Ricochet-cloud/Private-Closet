@@ -31,7 +31,18 @@ export const firebaseConfig = {
 /**
  * firebaseConfig가 실제 값으로 설정되었는지 확인
  */
+// 원작자(Ricochet-cloud)의 프로젝트 ID. 포크한 사람이 설정을 안 바꾸고 배포하면
+// 남의 Firebase 로 붙지 않도록, 원작자 주소가 아닌 곳에서는 "설정 필요"로 본다.
+const ORIGINAL_PROJECT_ID = "private-closet";
+const ORIGINAL_HOSTS = ["ricochet-cloud.github.io", "localhost", "127.0.0.1"];
+
+export function isUsingOriginalConfig() {
+  return firebaseConfig.projectId === ORIGINAL_PROJECT_ID
+    && !ORIGINAL_HOSTS.includes(window.location.hostname);
+}
+
 export function isFirebaseConfigured() {
+  if (isUsingOriginalConfig()) return false;
   return (
     Boolean(firebaseConfig.apiKey) &&
     firebaseConfig.apiKey !== "YOUR_API_KEY" &&
