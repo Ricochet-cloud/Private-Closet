@@ -118,8 +118,8 @@ export function hashtagCandidates(logs, clothMap, max = 12) {
 
 /**
  * 주간 데일리룩 블로그 초안 텍스트
- * 사진 순서: 요일마다 [착장 사진] → (곁다리 메모가 있으면) [곁다리 사진]
- * 요일 인용구는 그 요일 착장 사진 "위"에 들어가야 하므로 앞 블록 끝에 붙는다.
+ * 사진 순서: [이번 주 대표 사진] → 요일마다 [착장 사진] → (곁다리 메모가 있으면) [곁다리 사진]
+ * 실제 발행한 데일리 룩 글의 순서를 따른다 (대표 사진·한마디 → 구분선 → 요일 인용구 → 착장 …).
  * @param {Array} logs 그 주의 기록 (logsInWeek 결과)
  * @param {Map} clothMap id → cloth
  * @param {string} mondayStr
@@ -127,16 +127,18 @@ export function hashtagCandidates(logs, clothMap, max = 12) {
 export function buildWeeklyDraft(logs, clothMap, mondayStr) {
   const label = weekLabel(mondayStr);
   const blocks = [];
-  let current = { head: "[맨 위]", lines: ["[인용구-가사: 직접 입력] 곡명 아티스트"] };
+  // 실제 데일리 룩 글: 이번 주 대표 사진 + 한마디 → 구분선 → 요일 블록들
+  let current = { head: "[이미지 1 — 이번 주 대표 사진]", lines: ["[이번 주 한마디: 근황 / 노래 / 명대사]"] };
   blocks.push(current);
 
-  const photoOrder = [];
-  let n = 0;
+  const photoOrder = ["1 대표 사진"];
+  let n = 1;
 
   for (const log of logs) {
     const dow = toUtcDate(log.wearDate).getUTCDay();
     const ko = WEEKDAY_KO[dow];
-    current.lines.push("", `[인용구-버티컬] ${WEEKDAY_HANJA[dow]} / ${ko}요일`);
+    // 요일 인용구는 그 요일 착장 사진 "위"에 들어가야 하므로 앞 블록 끝에 붙는다
+    current.lines.push("[구분선]", `[인용구-버티컬] ${WEEKDAY_HANJA[dow]} / ${ko}요일`);
 
     n += 1;
     photoOrder.push(`${n} ${ko} 착장`);
@@ -155,7 +157,7 @@ export function buildWeeklyDraft(logs, clothMap, mondayStr) {
     }
   }
 
-  current.lines.push("", "[마무리 한 줄]", "", hashtagCandidates(logs, clothMap).join(" "));
+  current.lines.push("[구분선]", hashtagCandidates(logs, clothMap).join(" "));
 
   const header = [
     `[제목] ${label}`,
