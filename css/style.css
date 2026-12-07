@@ -2037,7 +2037,92 @@ button, input, select, textarea {
   border-top: var(--border-thin) solid var(--color-border);
 }
 
+/* 직접 기록: 아래쪽에 고른 옷을 작은 사진 줄로 보여준다 */
+.picked-tray {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.picked-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.picked-strip {
+  display: flex;
+  gap: var(--spacing-2);
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.picked-strip::-webkit-scrollbar { display: none; }
+
+.picked-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 50px;
+  padding: 0;
+  cursor: pointer;
+  background-color: var(--color-photo-bg);
+  border: var(--border-thin) solid var(--color-forest);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.picked-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picked-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-thin) solid var(--color-border-dark);
+  border-radius: 50%;
+}
+
+.picked-thumb:hover .picked-remove {
+  color: var(--color-burgundy);
+  border-color: var(--color-burgundy);
+}
+
 @media (max-width: 640px) {
+  /* 모바일: 고른 옷 줄을 위에 한 줄 통째로, 버튼은 그 아래 */
+  .manual-log-actions {
+    flex-wrap: wrap;
+  }
+
+  .picked-tray {
+    flex-basis: 100%;
+  }
+
+  /* 손가락으로 누르기 쉽게 조금 크게 */
+  .picked-thumb {
+    width: 44px;
+    height: 55px;
+  }
+
+  .manual-log-actions .actions-right {
+    margin-left: auto;
+  }
+
   .log-entry-item .btn-log-delete {
     align-self: flex-end;
   }

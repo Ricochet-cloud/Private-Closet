@@ -400,13 +400,44 @@ export async function renderLogView(container) {
       `}
 
       <div class="manual-log-actions">
-        <span class="text-sm text-muted" id="manual-log-count">${picker.selected.size}벌 선택</span>
+        <div class="picked-tray" id="manual-log-picked">${renderPickedTray()}</div>
         <div class="actions-right">
           <button type="button" id="btn-manual-cancel" class="btn btn-secondary btn-sm">닫기</button>
           <button type="button" id="btn-manual-save" class="btn btn-primary btn-sm" ${picker.selected.size === 0 ? "disabled" : ""}>이 옷으로 기록</button>
         </div>
       </div>
     `;
+  }
+
+  // 고른 옷을 아래 줄에 작은 사진으로 보여준다 (사진을 누르면 선택 해제)
+  const REMOVE_ICON = `<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
+  function renderPickedTray() {
+    const ids = Array.from(picker.selected).sort((a, b) =>
+      CATEGORIES.indexOf(clothMap.get(a)?.category) - CATEGORIES.indexOf(clothMap.get(b)?.category));
+    return `
+      <span class="text-sm text-muted picked-count" id="manual-log-count">${picker.selected.size}벌 선택</span>
+      ${ids.length ? `
+        <div class="picked-strip">
+          ${ids.map(id => {
+            const c = clothMap.get(id);
+            if (!c) return "";
+            const label = c.name || c.category;
+            return `
+              <button type="button" class="picked-thumb" data-unpick="${escapeHtml(id)}" title="${escapeHtml(label)} 빼기" aria-label="${escapeHtml(label)} 선택 해제">
+                <img src="${c.thumb}" alt="" />
+                <span class="picked-remove">${REMOVE_ICON}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function refreshPicked() {
+    panel.querySelector("#manual-log-picked").innerHTML = renderPickedTray();
+    panel.querySelector("#btn-manual-save").disabled = picker.selected.size === 0;
   }
 
   function openPanel() {
@@ -453,8 +484,20 @@ export async function renderLogView(container) {
 
       pick.classList.toggle("selected", picker.selected.has(id));
       pick.setAttribute("aria-pressed", String(picker.selected.has(id)));
-      panel.querySelector("#manual-log-count").textContent = `${picker.selected.size}벌 선택`;
-      panel.querySelector("#btn-manual-save").disabled = picker.selected.size === 0;
+      refreshPicked();
+      return;
+    }
+
+    const unpick = e.target.closest(".picked-thumb");
+    if (unpick) {
+      const id = unpick.getAttribute("data-unpick");
+      picker.selected.delete(id);
+      const gridItem = Array.from(panel.querySelectorAll(".pick-item")).find(el => el.getAttribute("data-id") === id);
+      if (gridItem) {
+        gridItem.classList.remove("selected");
+        gridItem.setAttribute("aria-pressed", "false");
+      }
+      refreshPicked();
       return;
     }
 
