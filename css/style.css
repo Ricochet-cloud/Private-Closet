@@ -1927,6 +1927,11 @@ button, input, select, textarea {
 .log-item-names {
   font-size: var(--font-size-xs);
   color: var(--color-text-subtle);
+  /* 이름이 길면 줄을 늘리지 않고 … 으로 줄인다 (전체 이름은 마우스를 올리면 보임) */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .manual-log-panel {
@@ -2035,6 +2040,15 @@ button, input, select, textarea {
 @media (max-width: 640px) {
   .log-entry-item .btn-log-delete {
     align-self: flex-end;
+  }
+
+  /* 모바일은 폭이 좁아서 두 줄까지 보여주고 그 뒤는 … */
+  .log-item-names {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 }
 

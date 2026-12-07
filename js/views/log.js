@@ -263,7 +263,7 @@ export async function renderLogView(container) {
                 <div class="log-details-wrap">
                   ${log.moodLabel ? `<span class="log-mood-text">${escapeHtml(log.moodLabel)}</span>` : ""}
                   ${log.weatherSummary ? `<span class="log-weather-text">${escapeHtml(log.weatherSummary)}</span>` : ""}
-                  <span class="log-item-names">${names.map(escapeHtml).join(" + ")}</span>
+                  <span class="log-item-names" title="${escapeHtml(names.join(" + "))}">${names.map(escapeHtml).join(" + ")}</span>
                   ${log.blogMemo ? `<span class="log-blog-memo">📝 ${escapeHtml(log.blogMemo)}</span>` : ""}
                   ${log.blogSide ? `<span class="log-blog-memo">＋ ${escapeHtml(log.blogSide)}</span>` : ""}
                 </div>
