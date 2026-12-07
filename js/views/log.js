@@ -353,34 +353,14 @@ export async function renderLogView(container) {
   // ----- 직접 기록하기 패널 -----
   const picker = { selected: new Set(), category: "전체", date: todayStr };
 
-  function renderPanel() {
-    if (clothes.length === 0) {
-      panel.innerHTML = `
-        <p class="text-sm text-muted">옷장에 등록된 옷이 없어요. 옷을 먼저 등록해주세요.</p>
-        <a href="#/cloth/new" class="btn btn-primary btn-sm mt-3">+ 옷 등록하기</a>
-      `;
-      return;
-    }
-
+  // 옷 격자만 따로 그린다. 카테고리를 바꿔도 탭 줄은 그대로 두어서
+  // 모바일에서 옆으로 밀어둔 탭 위치가 처음으로 돌아가지 않게 한다.
+  function renderPickGrid() {
     const visible = picker.category === "전체"
       ? clothes
       : clothes.filter(c => c.category === picker.category);
 
-    panel.innerHTML = `
-      <div class="manual-log-row">
-        <div class="form-group manual-log-date">
-          <label for="manual-log-date" class="form-label">입은 날짜</label>
-          <input type="date" id="manual-log-date" class="form-control" value="${escapeHtml(picker.date)}" max="${todayStr}" />
-        </div>
-        <p class="text-xs text-muted manual-log-hint">추천과 다르게 입었다면 실제로 입은 옷을 골라 기록하세요. 같은 날짜에 기록이 있으면 새 기록으로 바뀝니다.</p>
-      </div>
-
-      <div class="category-tabs manual-log-tabs" role="tablist">
-        ${["전체", ...CATEGORIES].map(cat => `
-          <button type="button" class="tab-btn ${picker.category === cat ? "active" : ""}" data-category="${cat}">${cat}</button>
-        `).join("")}
-      </div>
-
+    return `
       ${visible.length === 0 ? `
         <p class="text-sm text-muted mt-3">이 카테고리에는 옷이 없어요.</p>
       ` : `
@@ -398,6 +378,34 @@ export async function renderLogView(container) {
           }).join("")}
         </div>
       `}
+    `;
+  }
+
+  function renderPanel() {
+    if (clothes.length === 0) {
+      panel.innerHTML = `
+        <p class="text-sm text-muted">옷장에 등록된 옷이 없어요. 옷을 먼저 등록해주세요.</p>
+        <a href="#/cloth/new" class="btn btn-primary btn-sm mt-3">+ 옷 등록하기</a>
+      `;
+      return;
+    }
+
+    panel.innerHTML = `
+      <div class="manual-log-row">
+        <div class="form-group manual-log-date">
+          <label for="manual-log-date" class="form-label">입은 날짜</label>
+          <input type="date" id="manual-log-date" class="form-control" value="${escapeHtml(picker.date)}" max="${todayStr}" />
+        </div>
+        <p class="text-xs text-muted manual-log-hint">추천과 다르게 입었다면 실제로 입은 옷을 골라 기록하세요. 같은 날짜에 기록이 있으면 새 기록으로 바뀝니다.</p>
+      </div>
+
+      <div class="category-tabs manual-log-tabs" role="tablist">
+        ${["전체", ...CATEGORIES].map(cat => `
+          <button type="button" class="tab-btn ${picker.category === cat ? "active" : ""}" data-category="${cat}">${cat}</button>
+        `).join("")}
+      </div>
+
+      <div id="manual-log-grid">${renderPickGrid()}</div>
 
       <div class="manual-log-actions">
         <div class="picked-tray" id="manual-log-picked">${renderPickedTray()}</div>
@@ -472,7 +480,16 @@ export async function renderLogView(container) {
     const tab = e.target.closest(".tab-btn");
     if (tab) {
       picker.category = tab.getAttribute("data-category");
-      renderPanel();
+      panel.querySelectorAll(".manual-log-tabs .tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn === tab);
+      });
+      panel.querySelector("#manual-log-grid").innerHTML = renderPickGrid();
+      // 누른 탭이 화면 가장자리에 걸려 있으면 살짝 밀어서 다 보이게
+      const strip = tab.parentElement;
+      const left = tab.offsetLeft - strip.offsetLeft;
+      if (left < strip.scrollLeft || left + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: Math.max(0, left - (strip.clientWidth - tab.offsetWidth) / 2), behavior: "smooth" });
+      }
       return;
     }
 
