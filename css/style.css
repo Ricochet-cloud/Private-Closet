@@ -2603,6 +2603,29 @@ button, input, select, textarea {
 .closet-page--refined .cloth-swatch { width: 8px; height: 8px; box-shadow: 0 0 0 1px var(--color-border-dark); }
 .closet-page--refined .cloth-wear { font-size: 11px; }
 
+/* 격자선 레이아웃: 카드 사이 간격 대신 얇은 선으로 칸을 나눈다 (편집숍 목록 패턴)
+   - 위·아래 가로선은 끝까지, 세로선은 칸 사이에만 (바깥 테두리 없음)
+   - 사진 칸과 글자 칸 사이에도 가로선 */
+.closet-page--refined .closet-grid-wrapper { overflow: hidden; }
+.closet-page--refined .cloth-grid,
+.closet-grid-wrapper[data-cols] .cloth-grid {
+  gap: 0; row-gap: 0; column-gap: 0;
+  width: calc(100% + 1px);
+  border-top: 1px solid var(--color-border);
+}
+.closet-page--refined .cloth-card {
+  border: 0; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.closet-page--refined .cloth-card:hover { border-color: var(--color-border); background: var(--color-surface); }
+.closet-page--refined .cloth-thumb-wrap::after { box-shadow: none; }
+.closet-page--refined .cloth-info { padding: 12px 14px 16px; border-top: 1px solid var(--color-border); }
+.closet-grid-wrapper[data-cols="4"] .cloth-info { padding: 10px 10px 12px; }
+.closet-grid-wrapper[data-cols="6"] .cloth-info { padding: 8px 8px 10px; }
+@media (max-width: 640px) {
+  .closet-page--refined .cloth-info { padding: 10px 10px 14px; }
+}
+
 /* 많이 입은 옷: 불꽃 이모지 대신 "No.1" 브라스 라벨 */
 .closet-page--refined .cloth-thumb-wrap .badge-hot {
   gap: 1px; padding: 4px 7px 3px; border-radius: 0; box-shadow: none;
