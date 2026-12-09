@@ -26,7 +26,7 @@ export async function renderPhotoCleanupView(container) {
 
       <div class="cleanup-note">
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>
-        <p>처음 한 번은 배경 지우는 도구(약 115MB)를 받아요. 와이파이에서, 되도록 PC에서 해주세요. 한 장에 몇 초에서 수십 초 걸려요.</p>
+        <p>처음 한 번은 배경 지우는 도구(115~224MB)를 받아요. 와이파이에서, 되도록 PC에서 해주세요. 한 장에 몇 초에서 수십 초 걸려요.</p>
       </div>
 
       <div class="cleanup-bar">

@@ -4,7 +4,7 @@
  *
  * - 모델: BiRefNet_lite (MIT 라이선스) https://huggingface.co/onnx-community/BiRefNet_lite
  * - 실행: Transformers.js (Apache-2.0) 를 처음 쓸 때만 CDN에서 불러온다
- * - 처음 한 번 모델 파일(약 115MB)을 받고, 그다음부터는 브라우저 캐시를 쓴다
+ * - 처음 한 번 모델 파일(그래픽카드 115MB / CPU 224MB)을 받고, 그다음부터는 브라우저 캐시를 쓴다
  *
  * 결과: 옷만 남기고 배경을 흰색으로 채운 뒤, 옷 둘레에 여백을 두고 잘라낸 PNG Blob
  * (흰 배경은 옷장 목록의 크림 매트에 자연스럽게 녹는다)
@@ -20,13 +20,18 @@ const MARGIN = 0.06;
 
 let loading = null;
 
+// 그래픽카드(WebGPU)로 돌리다 막힌 기기는 다음부터 바로 CPU(WASM)로 돌린다
+const NO_GPU_KEY = "bgRemoveNoGpu";
+function gpuBlocked() { try { return localStorage.getItem(NO_GPU_KEY) === "1"; } catch (e) { return false; } }
+function blockGpu() { try { localStorage.setItem(NO_GPU_KEY, "1"); } catch (e) {} }
+
 /** 모델을 한 번만 불러온다. onProgress(0~1, 안내문) */
 function loadModel(onProgress) {
   if (loading) return loading;
   loading = (async () => {
     onProgress?.(0, "배경 지우기 도구 불러오는 중");
     const tf = await import(TRANSFORMERS_URL);
-    const hasWebGpu = typeof navigator !== "undefined" && "gpu" in navigator && !!(await navigator.gpu.requestAdapter().catch(() => null));
+    const hasWebGpu = !gpuBlocked() && typeof navigator !== "undefined" && "gpu" in navigator && !!(await navigator.gpu.requestAdapter().catch(() => null));
     const files = new Map();
     const progress_callback = (p) => {
       if (p.status !== "progress" || !p.total) return;
@@ -35,14 +40,16 @@ function loadModel(onProgress) {
       files.forEach(f => { loaded += f.loaded; total += f.total; });
       onProgress?.(total ? loaded / total : 0, `모델 받는 중 ${Math.round(loaded / 1048576)} / ${Math.round(total / 1048576)}MB (처음 한 번만)`);
     };
+    // 그래픽카드: 작은 fp16(115MB) / CPU: fp16 연산이 불안정해서 fp32(224MB)
+    const device = hasWebGpu ? "webgpu" : "wasm";
     const model = await tf.AutoModel.from_pretrained(MODEL_ID, {
-      dtype: "fp16",
-      device: hasWebGpu ? "webgpu" : "wasm",
+      dtype: hasWebGpu ? "fp16" : "fp32",
+      device,
       progress_callback
     });
     const processor = await tf.AutoProcessor.from_pretrained(MODEL_ID);
     onProgress?.(1, "준비 완료");
-    return { tf, model, processor };
+    return { tf, model, processor, device };
   })();
   loading.catch(() => { loading = null; }); // 실패하면 다음에 다시 시도할 수 있게
   return loading;
@@ -85,7 +92,21 @@ async function predictMask(canvas, onProgress) {
  */
 export async function removeBackground(source, onProgress) {
   const canvas = await toCanvas(source);
-  const alpha = await predictMask(canvas, onProgress);
+  let alpha;
+  try {
+    alpha = await predictMask(canvas, onProgress);
+  } catch (err) {
+    // 일부 그래픽카드는 이 모델을 못 돌린다 (예: "Too many storage buffers in shader")
+    // → CPU 방식으로 바꿔서 한 번 더
+    const current = await loading?.catch(() => null);
+    if (current?.device !== "webgpu") throw err;
+    console.warn("WebGPU 실패, CPU로 다시 시도:", err);
+    blockGpu();
+    try { await current.model.dispose?.(); } catch (e) {}
+    loading = null;
+    onProgress?.(0, "그래픽카드로는 안 돼서 다른 방식으로 바꾸는 중");
+    alpha = await predictMask(canvas, onProgress);
+  }
   return composeOnWhite(canvas, alpha);
 }
 
