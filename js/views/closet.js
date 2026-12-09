@@ -87,7 +87,7 @@ export async function renderClosetView(container) {
 
         <div class="closet-tools">
           <label class="closet-search">
-            <span class="closet-search-icon" aria-hidden="true">⌕</span>
+            <svg class="closet-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
             <span class="sr-only">옷 검색</span>
             <input id="closet-search-input" type="search" placeholder="옷 이름, 브랜드, 색상, 무드 검색" autocomplete="off">
           </label>
@@ -102,7 +102,7 @@ export async function renderClosetView(container) {
               <option value="category">카테고리순</option>
             </select>
             <div class="grid-size-switch" role="group" aria-label="한 줄에 보이는 옷 개수">
-              ${COLS_OPTIONS.map(n => `<button type="button" class="grid-size-btn" data-cols="${n}" aria-pressed="false">${n}</button>`).join('')}
+              ${COLS_OPTIONS.map(n => `<button type="button" class="grid-size-btn" data-cols="${n}" aria-pressed="false" aria-label="한 줄에 ${n}개" title="한 줄에 ${n}개">${gridIcon(n)}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -339,6 +339,16 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
   fitThumbs(container);
 }
 
+// 칸 수 버튼용 얇은 선 아이콘: 세로 칸을 n개로 나눈 사각형
+function gridIcon(n) {
+  const x0 = 3, w = 14;
+  const lines = Array.from({ length: n - 1 }, (_, i) => {
+    const x = x0 + (w * (i + 1)) / n;
+    return `<path d="M${x.toFixed(2)} 3v14"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/>${lines}</svg>`;
+}
+
 // ---------------------------------------------------------------------------
 // 사진 배경 맞추기
 // 쇼핑몰 사진은 흰색·연회색 등 배경이 제각각이라 격자에 놓으면 상자처럼 보인다.
@@ -469,7 +479,8 @@ function renderActiveFilters(pageContainer, activeCategory, searchText) {
   if (activeCategory !== "전체") chips.push({ key: "category", label: activeCategory });
   if (searchText.trim()) chips.push({ key: "search", label: `“${searchText.trim()}”` });
   if (onlyIncomplete) chips.push({ key: "incomplete", label: "정보 부족만" });
-  if (!chips.length) { box.innerHTML = ""; box.hidden = true; return; }
+  // 카테고리만 골랐을 때는 위 탭 밑줄이 이미 보여주므로 칩을 따로 띄우지 않는다
+  if (!chips.length || (chips.length === 1 && chips[0].key === "category")) { box.innerHTML = ""; box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = chips.map(c => `<button type="button" class="filter-chip" data-clear="${c.key}" aria-label="${escapeHtml(c.label)} 필터 해제">${escapeHtml(c.label)} <span aria-hidden="true">✕</span></button>`).join("")
     + (chips.length > 1 ? `<button type="button" class="filter-chip-clear" data-clear="all">모두 지우기</button>` : "");

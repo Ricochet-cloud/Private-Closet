@@ -2626,6 +2626,60 @@ button, input, select, textarea {
   .closet-page--refined .cloth-info { padding: 10px 10px 14px; }
 }
 
+/* 목록 위 도구줄: 상자를 걷어내고 선 하나로 (편집숍 목록 상단 패턴)
+   - 검색: 밑줄만, 얇은 선 돋보기
+   - 정렬: 테두리 없는 글자 + 얇은 꺾쇠
+   - 칸 수: 숫자 상자 대신 얇은 선 격자 아이콘, 고른 것만 진하게 + 밑줄
+   - 탭: 숫자는 작게 위로, 고른 탭은 얇은 밑줄 */
+.closet-page--refined .closet-section-heading { margin-bottom: 14px; }
+.closet-page--refined .closet-tools { gap: 18px; align-items: stretch; flex-wrap: nowrap; }
+.closet-page--refined .closet-search {
+  min-height: 44px; padding: 0 2px; background: transparent;
+  border: 0; border-bottom: 1px solid var(--color-border-dark);
+}
+.closet-page--refined .closet-search:focus-within { outline: 0; border-color: var(--color-navy); }
+.closet-page--refined .closet-search-icon { flex: none; color: var(--color-text-muted); font-size: 0; }
+.closet-page--refined .closet-search:focus-within .closet-search-icon { color: var(--color-navy); }
+.closet-page--refined .closet-search input { font-size: 14px; padding: 0; }
+.closet-view-row { gap: 14px; flex: none; border-bottom: 1px solid var(--color-border-dark); }
+.closet-page--refined .closet-view-row .closet-sort-select {
+  min-width: 0; width: auto; min-height: 44px; padding: 0 22px 0 2px;
+  background-color: transparent; border: 0; border-radius: 0; box-shadow: none;
+  font-size: 13px; font-weight: 600; color: var(--color-text);
+  background-position: right 2px center;
+}
+.closet-page--refined .closet-view-row .closet-sort-select:focus { outline: 1px solid var(--color-brass); outline-offset: 2px; }
+.closet-view-row .grid-size-switch { display: flex; gap: 2px; }
+.closet-view-row .grid-size-btn {
+  min-width: 32px; min-height: 44px; margin: 0; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--color-text-subtle); background: transparent; border: 0; border-bottom: 1px solid transparent; margin-bottom: -1px;
+}
+.closet-view-row .grid-size-btn svg { display: block; }
+.closet-view-row .grid-size-btn:hover { color: var(--color-text); background: transparent; }
+.closet-view-row .grid-size-btn.active { color: var(--color-navy); background: transparent; border-bottom-color: var(--color-navy); }
+
+.closet-page--refined .closet-category-wrap { margin-top: 6px; }
+.closet-page--refined .category-tabs { gap: 0; }
+.closet-page--refined .tab-btn {
+  padding: 8px 14px; font-size: 13px; font-weight: 500; letter-spacing: .02em;
+  border-bottom-width: 2px; align-items: baseline;
+}
+.closet-page--refined .tab-btn:first-child { padding-left: 2px; }
+.closet-page--refined .tab-btn.active { font-weight: 700; }
+.closet-page--refined .tab-count { margin-left: 3px; font-size: 10px; position: relative; top: -.45em; color: var(--color-text-subtle); font-weight: 400; }
+.closet-page--refined .tab-btn.active .tab-count { color: var(--color-brass-dark); font-weight: 600; }
+.closet-page--refined .closet-category-wrap { border-bottom-color: var(--color-border); }
+.closet-page--refined .closet-category-wrap .category-tabs { align-items: stretch; }
+
+@media (max-width: 640px) {
+  .closet-page--refined .closet-tools { flex-wrap: wrap; gap: 0; }
+  .closet-page--refined .closet-search { flex-basis: 100%; }
+  .closet-view-row { width: 100%; justify-content: space-between; }
+  .closet-page--refined .closet-view-row .closet-sort-select { flex: 0 1 auto; }
+  .closet-page--refined .tab-btn { padding: 8px 11px; }
+}
+
 /* 많이 입은 옷: 불꽃 이모지 대신 "No.1" 브라스 라벨 */
 .closet-page--refined .cloth-thumb-wrap .badge-hot {
   gap: 1px; padding: 4px 7px 3px; border-radius: 0; box-shadow: none;
