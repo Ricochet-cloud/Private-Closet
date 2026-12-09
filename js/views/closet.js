@@ -322,24 +322,106 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
     return `
       <a href="#/cloth/${encodeURIComponent(item.id)}" class="cloth-card" title="${escapeHtml(displayName)}">
         <div class="cloth-thumb-wrap">
-          ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" class="cloth-thumb" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ""}
+          ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" class="cloth-thumb${thumbFitClass(image)}"${thumbFitStyle(image)} loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ""}
           <div class="closet-image-fallback" ${image ? "hidden" : ""}>NO IMAGE</div>
           ${!item.thickness ? `<span class="badge badge-warning" title="두께 정보가 없어 날씨 추천에서 제외됩니다">정보 부족</span>` : ""}
-          <span class="badge badge-category">${escapeHtml(item.category || "기타")}${item.subcategory ? ` · ${escapeHtml(item.subcategory)}` : ""}</span>
-          ${hot ? `<span class="badge-hot" title="가장 많이 입은 옷 ${hot.rank}위 · ${hot.count}회" aria-label="가장 많이 입은 옷 ${hot.rank}위, ${hot.count}회 착용"><span aria-hidden="true">🔥</span><span class="badge-hot-rank" aria-hidden="true">${hot.rank}</span></span>` : ""}
+          ${hot ? `<span class="badge-hot" title="가장 많이 입은 옷 ${hot.rank}위 · ${hot.count}회" aria-label="가장 많이 입은 옷 ${hot.rank}위, ${hot.count}회 착용"><span class="badge-hot-no" aria-hidden="true">No.</span><span class="badge-hot-rank" aria-hidden="true">${hot.rank}</span></span>` : ""}
         </div>
         <div class="cloth-info">
-          ${brand ? `<p class="cloth-brand">${escapeHtml(brand)}</p>` : `<p class="cloth-brand closet-no-brand">브랜드 미등록</p>`}
+          <p class="cloth-brand${brand ? "" : " closet-no-brand"}"${brand ? "" : ` aria-hidden="true"`}>${brand ? escapeHtml(brand) : "&nbsp;"}</p>
           <h4 class="cloth-name">${escapeHtml(displayName)}</h4>
-          <div class="cloth-meta-row">
-            ${item.color ? `<span class="cloth-swatch" style="--swatch:${COLOR_SWATCH[item.color] || "transparent"}" title="${escapeHtml(item.color)}"></span><span class="cloth-meta-text">${escapeHtml(item.color)}</span>` : ""}
-            ${item.thickness ? `<span class="cloth-meta-dot" aria-hidden="true">·</span><span class="cloth-meta-text">${escapeHtml(item.thickness)}</span>` : ""}
-          </div>
+          ${metaRow(item)}
           <p class="cloth-wear ${wearClass(item.id)}">${wearText(item.id)}</p>
           ${moods.length ? `<div class="cloth-moods">${moods.slice(0, 3).map(mood => `<span class="mood-tag">#${escapeHtml(mood)}</span>`).join("")}${moods.length > 3 ? `<span class="mood-tag-more">+${moods.length - 3}</span>` : ""}</div>` : ""}
         </div>
       </a>`;
   }).join("")}</div>`;
+  fitThumbs(container);
+}
+
+// ---------------------------------------------------------------------------
+// 사진 배경 맞추기
+// 쇼핑몰 사진은 흰색·연회색 등 배경이 제각각이라 격자에 놓으면 상자처럼 보인다.
+// 사진 가장자리 색을 재서
+//  - 단색 밝은 배경(상품 사진)이면: 그 배경이 딱 흰색이 되도록 밝기를 살짝 올린다
+//    → CSS의 multiply가 흰색을 크림 매트 색으로 녹여, 모든 옷이 같은 바탕 위에 놓인다
+//  - 직접 찍은 사진처럼 배경이 어둡거나 얼룩덜룩하면: 손대지 않고 꽉 채워 보여준다
+// 결과는 사진별로 기억해 두어 탭을 바꿀 때 다시 계산하지 않는다.
+// ---------------------------------------------------------------------------
+const thumbFit = new Map(); // src -> { photo: boolean, lift: number }
+
+function thumbFitClass(src) {
+  const fit = thumbFit.get(src);
+  return fit ? (fit.photo ? " is-photo" : " is-studio") : "";
+}
+function thumbFitStyle(src) {
+  const fit = thumbFit.get(src);
+  return fit && !fit.photo ? ` style="--lift:${fit.lift}"` : "";
+}
+
+function fitThumbs(root) {
+  root.querySelectorAll("img.cloth-thumb:not(.is-photo):not(.is-studio)").forEach(img => {
+    const apply = () => {
+      const src = img.getAttribute("src");
+      let fit = thumbFit.get(src);
+      if (!fit) {
+        fit = measureThumb(img);
+        if (!fit) return;
+        thumbFit.set(src, fit);
+      }
+      img.classList.add(fit.photo ? "is-photo" : "is-studio");
+      if (!fit.photo) img.style.setProperty("--lift", String(fit.lift));
+    };
+    if (img.complete && img.naturalWidth) apply();
+    else img.addEventListener("load", apply, { once: true });
+  });
+}
+
+function measureThumb(img) {
+  try {
+    const w = 40, h = Math.max(1, Math.round(40 * img.naturalHeight / img.naturalWidth));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const lums = [];
+    let chroma = 0;
+    const take = (x, y) => {
+      const i = (y * w + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      if (data[i + 3] < 200) { lums.push(255); return; } // 투명 배경(누끼)은 흰색으로 본다
+      lums.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+      chroma = Math.max(chroma, Math.max(r, g, b) - Math.min(r, g, b));
+    };
+    for (let x = 0; x < w; x++) { take(x, 0); take(x, h - 1); }
+    for (let y = 1; y < h - 1; y++) { take(0, y); take(w - 1, y); }
+    // 가장자리의 밝은 쪽 80%만 본다 (옷이 사진 끝에 살짝 걸린 경우를 무시)
+    lums.sort((a, b) => b - a);
+    const edge = lums.slice(0, Math.max(1, Math.floor(lums.length * 0.8)));
+    const mean = edge.reduce((a, v) => a + v, 0) / edge.length;
+    const spread = edge[0] - edge[edge.length - 1];
+    const studio = mean >= 180 && spread <= 40 && chroma <= 60;
+    if (!studio) return { photo: true, lift: 1 };
+    // 배경이 확실히 흰색(255)으로 꽉 차도록 살짝 넘치게. 너무 올리면 옷 색이 바래니 1.3배까지만
+    const lift = Math.min(1.3, Math.max(1, 260 / mean));
+    return { photo: false, lift: Math.round(lift * 100) / 100 };
+  } catch (e) {
+    return null; // 읽을 수 없는 사진은 기본 모양 그대로
+  }
+}
+
+// 사진 아래 한 줄 설명: "종류 · ● 색" (기타·미입력은 빼서 군더더기를 줄인다)
+function metaRow(item) {
+  const kind = item.subcategory && item.subcategory !== "기타" ? item.subcategory
+    : item.category && item.category !== "기타" ? item.category : "";
+  const color = item.color && item.color !== "기타" ? item.color : "";
+  const swatch = color && COLOR_SWATCH[color];
+  const parts = [];
+  if (kind) parts.push(`<span class="cloth-meta-text">${escapeHtml(kind)}</span>`);
+  if (color) parts.push(`<span class="cloth-meta-color">${swatch ? `<span class="cloth-swatch" style="--swatch:${swatch}" aria-hidden="true"></span>` : ""}<span class="cloth-meta-text">${escapeHtml(color)}</span></span>`);
+  if (!parts.length) return "";
+  return `<div class="cloth-meta-row">${parts.join(`<span class="cloth-meta-dot" aria-hidden="true">·</span>`)}</div>`;
 }
 
 function buildWearMap(logs) {

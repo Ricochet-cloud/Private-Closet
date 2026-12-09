@@ -2563,6 +2563,66 @@ button, input, select, textarea {
 .closet-page--refined .cloth-thumb-wrap .badge-warning { top: auto; left: auto; right: var(--spacing-2); bottom: var(--spacing-2); }
 
 /* ==========================================================================
+   옷장 카드 "갤러리 매트" — 사진마다 다른 흰/회색 배경을 하나의 크림 톤으로
+   - 사진을 틀 안에 여백을 두고 앉히고(contain), multiply로 흰 배경을 매트 색에 녹인다
+     (MR PORTER·SSENSE 목록처럼 모든 상품이 같은 바탕 위에 놓인 느낌)
+   - 사진 위 카테고리 배지는 없애고, 종류·색은 글자 줄로 내린다
+   ========================================================================== */
+.closet-page--refined .cloth-thumb-wrap {
+  isolation: isolate;
+  aspect-ratio: 4 / 5;
+  background: var(--color-photo-bg);
+}
+.closet-page--refined .cloth-thumb {
+  width: 100%; height: 100%; aspect-ratio: auto;
+  padding: 9% 8%; box-sizing: border-box;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  /* 사진마다 잰 배경 밝기만큼 올려서(--lift, closet.js) 배경을 흰색 → 매트 색으로 */
+  filter: brightness(var(--lift, 1.04));
+}
+.closet-page--refined .cloth-card:hover .cloth-thumb { transform: scale(1.04); filter: brightness(var(--lift, 1.04)); }
+/* 직접 찍은 사진(배경이 어둡거나 복잡함): 매트 없이 꽉 채움 */
+.closet-page--refined .cloth-thumb.is-photo,
+.closet-grid-wrapper[data-cols="6"] .cloth-thumb.is-photo { padding: 0; object-fit: cover; mix-blend-mode: normal; filter: none; }
+.closet-page--refined .cloth-card:hover .cloth-thumb.is-photo { filter: none; }
+/* 매트 안쪽 얇은 선: 액자 느낌 */
+.closet-page--refined .cloth-thumb-wrap::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(27, 42, 73, .06);
+}
+.closet-page--refined .closet-image-fallback { aspect-ratio: auto; height: 100%; }
+.closet-grid-wrapper[data-cols="6"] .cloth-thumb { padding: 6%; }
+
+/* 글자: 브랜드(작은 대문자) → 이름(세리프) → 종류 · 색 */
+.closet-page--refined .cloth-info { padding: 12px 2px 6px; gap: 3px; }
+.closet-page--refined .cloth-brand { font-size: 10px; letter-spacing: .16em; color: var(--color-brass-dark); }
+.closet-page--refined .cloth-name { font-family: var(--font-serif); font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em; }
+.closet-page--refined .cloth-meta-row { gap: 6px; margin-top: 1px; font-size: 11.5px; color: var(--color-text-muted); flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.cloth-meta-color { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.closet-page--refined .cloth-swatch { width: 8px; height: 8px; box-shadow: 0 0 0 1px var(--color-border-dark); }
+.closet-page--refined .cloth-wear { font-size: 11px; }
+
+/* 많이 입은 옷: 불꽃 이모지 대신 "No.1" 브라스 라벨 */
+.closet-page--refined .cloth-thumb-wrap .badge-hot {
+  gap: 1px; padding: 4px 7px 3px; border-radius: 0; box-shadow: none;
+  background: var(--color-navy); border: 0; color: var(--color-bg);
+  font-family: var(--font-serif); font-size: 10px; letter-spacing: .04em;
+}
+.closet-page--refined .cloth-thumb-wrap .badge-hot-no { font-style: italic; color: var(--color-brass); }
+.closet-page--refined .cloth-thumb-wrap .badge-hot-rank { font-size: 12px; }
+.closet-grid-wrapper[data-cols="6"] .badge-hot-no { display: none; }
+.closet-grid-wrapper[data-cols="6"] .badge-hot-rank { display: inline; font-size: 10px; }
+[data-theme="dark"] .closet-page--refined .cloth-thumb-wrap .badge-hot { background: #10151F; color: #EDE6D6; }
+
+/* 다크: 매트는 한 톤 낮은 크림(밤 조명 아래 액자), 사진 자체는 밝기 그대로 */
+[data-theme="dark"] .closet-page--refined .cloth-thumb,
+[data-theme="dark"] .closet-page--refined .cloth-card:hover .cloth-thumb { filter: brightness(var(--lift, 1.04)); }
+[data-theme="dark"] .closet-page--refined .cloth-thumb.is-photo,
+[data-theme="dark"] .closet-page--refined .cloth-card:hover .cloth-thumb.is-photo { filter: brightness(.9); }
+[data-theme="dark"] .closet-page--refined .cloth-thumb-wrap::after { box-shadow: none; }
+
+/* ==========================================================================
    Today v2 — 오늘의 코디
    - 날짜 머리말 + 추천 버튼을 위로 (주요 행동 먼저)
    - 사진 분석 안내는 한 줄 진행 막대로 압축
