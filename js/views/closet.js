@@ -316,7 +316,6 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
   container.innerHTML = `<div class="cloth-grid">${filtered.map(item => {
     const displayName = item.name && item.name.trim() ? item.name : item.category || "이름 없는 옷";
     const brand = item.brand || "";
-    const moods = Array.isArray(item.moods) ? item.moods : [];
     const image = item.thumb || "";
     const hot = hotRanks.get(item.id);
     return `
@@ -332,7 +331,6 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
           <h4 class="cloth-name">${escapeHtml(displayName)}</h4>
           ${metaRow(item)}
           <p class="cloth-wear ${wearClass(item.id)}">${wearText(item.id)}</p>
-          ${moods.length ? `<div class="cloth-moods">${moods.slice(0, 3).map(mood => `<span class="mood-tag">#${escapeHtml(mood)}</span>`).join("")}${moods.length > 3 ? `<span class="mood-tag-more">+${moods.length - 3}</span>` : ""}</div>` : ""}
         </div>
       </a>`;
   }).join("")}</div>`;
