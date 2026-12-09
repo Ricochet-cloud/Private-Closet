@@ -6,6 +6,7 @@ import { getClothes, getOutfitLogs } from "../db.js";
 import { getTopWorn } from "../wearStats.js";
 import { CATEGORIES } from "../config.js";
 import { getKstDateString, diffDays } from "../dateUtil.js";
+import { measureThumb } from "../photoFit.js";
 
 let currentCategoryTab = "전체";
 // "NEEDS DETAILS" 칸을 누르면 두께 정보가 빈 옷만 모아 본다
@@ -82,7 +83,13 @@ export async function renderClosetView(container) {
             <p class="closet-eyebrow">THE COLLECTION</p>
             <h2>옷장 아카이브</h2>
           </div>
-          <span class="closet-result-count" id="closet-result-count">불러오는 중</span>
+          <div class="closet-heading-side">
+            <a href="#/photo-cleanup" class="closet-cleanup-link" title="직접 찍은 사진 배경 지우기">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11"/><path d="M2.5 12.5 7 9l3 2.5 2.5-2 5 4"/><path d="M14 2v3M12.5 3.5h3"/></svg>
+              사진 정리
+            </a>
+            <span class="closet-result-count" id="closet-result-count">불러오는 중</span>
+          </div>
         </div>
 
         <div class="closet-tools">
@@ -387,39 +394,6 @@ function fitThumbs(root) {
   });
 }
 
-function measureThumb(img) {
-  try {
-    const w = 40, h = Math.max(1, Math.round(40 * img.naturalHeight / img.naturalWidth));
-    const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0, w, h);
-    const data = ctx.getImageData(0, 0, w, h).data;
-    const lums = [];
-    let chroma = 0;
-    const take = (x, y) => {
-      const i = (y * w + x) * 4;
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      if (data[i + 3] < 200) { lums.push(255); return; } // 투명 배경(누끼)은 흰색으로 본다
-      lums.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
-      chroma = Math.max(chroma, Math.max(r, g, b) - Math.min(r, g, b));
-    };
-    for (let x = 0; x < w; x++) { take(x, 0); take(x, h - 1); }
-    for (let y = 1; y < h - 1; y++) { take(0, y); take(w - 1, y); }
-    // 가장자리의 밝은 쪽 80%만 본다 (옷이 사진 끝에 살짝 걸린 경우를 무시)
-    lums.sort((a, b) => b - a);
-    const edge = lums.slice(0, Math.max(1, Math.floor(lums.length * 0.8)));
-    const mean = edge.reduce((a, v) => a + v, 0) / edge.length;
-    const spread = edge[0] - edge[edge.length - 1];
-    const studio = mean >= 180 && spread <= 40 && chroma <= 60;
-    if (!studio) return { photo: true, lift: 1 };
-    // 배경이 확실히 흰색(255)으로 꽉 차도록 살짝 넘치게. 너무 올리면 옷 색이 바래니 1.3배까지만
-    const lift = Math.min(1.3, Math.max(1, 260 / mean));
-    return { photo: false, lift: Math.round(lift * 100) / 100 };
-  } catch (e) {
-    return null; // 읽을 수 없는 사진은 기본 모양 그대로
-  }
-}
 
 // 사진 아래 한 줄 설명: "종류 · ● 색" (기타·미입력은 빼서 군더더기를 줄인다)
 function metaRow(item) {

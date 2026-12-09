@@ -9,6 +9,7 @@ import { addCloth, updateCloth, getCloth, deleteCloth, getOutfitLogs, summarizeW
 import { formatLogDate } from "../dateUtil.js";
 import { getImage } from "../imageStore.js";
 import { processClothImage } from "../imageResize.js";
+import { removeBackground } from "../bgRemove.js";
 import { mapMusinsaItem } from "../importMap.js";
 import { 
   CATEGORIES, 
@@ -67,6 +68,13 @@ export async function renderClothFormView(container, params = {}) {
                   accept="image/*" 
                   style="display: none;" 
                 />
+                <div class="photo-cutout-row" id="photo-cutout-row" hidden>
+                  <button type="button" class="photo-cutout-btn" id="btn-photo-cutout">
+                    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11"/><path d="M2.5 12.5 7 9l3 2.5 2.5-2 5 4"/><path d="M14 2v3M12.5 3.5h3"/></svg>
+                    <span>배경 지우기</span>
+                  </button>
+                  <button type="button" class="btn-text" id="btn-photo-uncut" hidden>원래 사진으로</button>
+                </div>
                 <p id="photo-size-info" class="text-xs text-muted mt-1 text-center"></p>
               </div>
 
@@ -281,6 +289,9 @@ export async function renderClothFormView(container, params = {}) {
   const loadingOverlay = container.querySelector("#photo-loading-overlay");
   const loadingText = container.querySelector("#photo-loading-text");
   const sizeInfo = container.querySelector("#photo-size-info");
+  const cutoutRow = container.querySelector("#photo-cutout-row");
+  const cutoutBtn = container.querySelector("#btn-photo-cutout");
+  const uncutBtn = container.querySelector("#btn-photo-uncut");
   const submitBtn = container.querySelector("#btn-submit-cloth");
   const selectedMoodsContainer = container.querySelector("#selected-moods-container");
   const customMoodInput = container.querySelector("#custom-mood-input");
@@ -381,11 +392,50 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
   photoInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    state.beforeCutout = null;
+    uncutBtn.hidden = true;
     await processAndPreview(file);
   });
 
+  /* 배경 지우기: 지금 보이는 사진(새로 고른 사진 또는 저장된 상세 사진)으로 누끼를 딴다.
+     저장 전까지는 "원래 사진으로"로 되돌릴 수 있다. */
+  cutoutBtn.addEventListener("click", async () => {
+    const source = state.sourceBlob || previewImg.src;
+    if (!source) return;
+    const before = { thumb: state.thumbDataUrl, detail: state.detailImageData, src: previewImg.src, source: state.sourceBlob, info: sizeInfo.textContent };
+    cutoutBtn.disabled = true;
+    loadingOverlay.style.display = "flex";
+    loadingText.textContent = "배경 지우는 중...";
+    formAlert.style.display = "none";
+    try {
+      const { blob } = await removeBackground(source, (ratio, text) => { loadingText.textContent = text; });
+      await processAndPreview(blob, { keepSource: true });
+      state.beforeCutout = before;
+      uncutBtn.hidden = false;
+    } catch (err) {
+      console.error("배경 지우기 실패:", err);
+      formAlert.textContent = "배경을 지우지 못했어요. 인터넷 연결을 확인하거나 PC에서 다시 해보세요.";
+      formAlert.style.display = "block";
+    } finally {
+      cutoutBtn.disabled = false;
+      loadingOverlay.style.display = "none";
+    }
+  });
+
+  uncutBtn.addEventListener("click", () => {
+    const b = state.beforeCutout;
+    if (!b) return;
+    state.thumbDataUrl = b.thumb;
+    state.detailImageData = b.detail;
+    state.sourceBlob = b.source;
+    previewImg.src = b.src;
+    sizeInfo.textContent = b.info;
+    state.beforeCutout = null;
+    uncutBtn.hidden = true;
+  });
+
   // 사진(File 또는 Blob)을 압축해서 미리보기에 표시 — 직접 선택·무신사 가져오기 공용
-  async function processAndPreview(file) {
+  async function processAndPreview(file, { keepSource = false } = {}) {
     loadingOverlay.style.display = "flex";
     loadingText.textContent = `사진 압축 중... (${(file.size / (1024 * 1024)).toFixed(1)}MB)`;
     formAlert.style.display = "none";
@@ -394,6 +444,8 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
       const processed = await processClothImage(file);
       state.thumbDataUrl = processed.thumb;
       state.detailImageData = processed.detail;
+      if (!keepSource) state.sourceBlob = file;
+      cutoutRow.hidden = false;
 
       // 미리보기 표시
       previewImg.src = processed.thumb;
@@ -539,6 +591,7 @@ container.querySelectorAll('input[name="category"]').forEach(radio => {
         previewImg.style.display = "block";
         placeholder.style.display = "none";
         state.thumbDataUrl = cloth.thumb;
+        cutoutRow.hidden = false;
       }
 
       // 비동기로 고화질 상세 사진 로드 확인
