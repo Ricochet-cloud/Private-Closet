@@ -198,63 +198,8 @@ export async function deleteCloth(id) {
   const docRef = doc(db, CLOTHES_COLLECTION, id);
   await deleteDoc(docRef);
   await imageStore.deleteImage(id);
-  await deleteDoc(doc(db, PHOTO_BACKUP_COLLECTION, id)).catch(() => {});
 
   return true;
-}
-
-/* ==========================================================================
-   사진 정리 (배경 지우기) — 원본 사진 보관 / 되돌리기
-   clothPhotoBackups/{옷 id} = { thumb, detail: {dataUrl,width,height,bytes}, savedAt }
-   여러 번 바꿔도 "맨 처음 원본"만 남긴다 (되돌리면 처음 사진으로 돌아감).
-   ========================================================================== */
-const PHOTO_BACKUP_COLLECTION = "clothPhotoBackups";
-
-/**
- * 옷 사진만 새 사진으로 바꾼다 (이름·색 등 다른 정보와 AI 사진 설명은 그대로)
- * @param {string} id
- * @param {{thumb: string, detail: {dataUrl: string, width: number, height: number, bytes: number}}} photo
- */
-export async function replaceClothPhoto(id, photo) {
-  assertDbAvailable();
-  if (!id || !photo?.thumb || !photo?.detail?.dataUrl) throw new Error("바꿀 사진 정보가 올바르지 않습니다.");
-
-  const backupRef = doc(db, PHOTO_BACKUP_COLLECTION, id);
-  const existing = await getDoc(backupRef);
-  if (!existing.exists()) {
-    const clothSnap = await getDoc(doc(db, CLOTHES_COLLECTION, id));
-    if (!clothSnap.exists()) throw new Error("옷 정보를 찾을 수 없습니다.");
-    const detail = await imageStore.getImage(id).catch(() => null);
-    await setDoc(backupRef, {
-      thumb: clothSnap.data().thumb || "",
-      detail: detail ? { dataUrl: detail.dataUrl, width: detail.width || 0, height: detail.height || 0, bytes: detail.bytes || 0 } : null,
-      savedAt: serverTimestamp()
-    });
-  }
-
-  await updateDoc(doc(db, CLOTHES_COLLECTION, id), { thumb: photo.thumb, updatedAt: serverTimestamp() });
-  await imageStore.saveImage(id, photo.detail);
-  return true;
-}
-
-/** 원본을 보관해 둔 옷 id 목록 */
-export async function getPhotoBackupIds() {
-  assertDbAvailable();
-  const snap = await getDocs(collection(db, PHOTO_BACKUP_COLLECTION));
-  return snap.docs.map(d => d.id);
-}
-
-/** 맨 처음 원본 사진으로 되돌리고 보관본은 지운다 */
-export async function restoreClothPhoto(id) {
-  assertDbAvailable();
-  const backupRef = doc(db, PHOTO_BACKUP_COLLECTION, id);
-  const snap = await getDoc(backupRef);
-  if (!snap.exists()) throw new Error("되돌릴 원본 사진이 없습니다.");
-  const { thumb, detail } = snap.data();
-  if (thumb) await updateDoc(doc(db, CLOTHES_COLLECTION, id), { thumb, updatedAt: serverTimestamp() });
-  if (detail?.dataUrl) await imageStore.saveImage(id, detail);
-  await deleteDoc(backupRef);
-  return { thumb };
 }
 
 /* ==========================================================================

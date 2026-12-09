@@ -10,7 +10,6 @@ import { renderClosetView } from "./views/closet.js";
 import { renderClothFormView } from "./views/clothForm.js";
 import { renderTodayView } from "./views/today.js";
 import { renderLogView } from "./views/log.js";
-import { renderPhotoCleanupView } from "./views/photoCleanup.js";
 
 const appContainer = document.getElementById("app");
 const navContainer = document.getElementById("main-nav");
@@ -177,8 +176,6 @@ async function router() {
     renderTodayView(appContainer);
   } else if (hash === "#/log") {
     renderLogView(appContainer);
-  } else if (path === "#/photo-cleanup") {
-    await renderPhotoCleanupView(appContainer);
   } else {
     // 정의되지 않은 경로는 옷장 목록으로 이동
     window.location.hash = "#/closet";

@@ -6,7 +6,6 @@ import { getClothes, getOutfitLogs } from "../db.js";
 import { getTopWorn } from "../wearStats.js";
 import { CATEGORIES } from "../config.js";
 import { getKstDateString, diffDays } from "../dateUtil.js";
-import { measureThumb } from "../photoFit.js";
 
 let currentCategoryTab = "전체";
 // "NEEDS DETAILS" 칸을 누르면 두께 정보가 빈 옷만 모아 본다
@@ -83,13 +82,7 @@ export async function renderClosetView(container) {
             <p class="closet-eyebrow">THE COLLECTION</p>
             <h2>옷장 아카이브</h2>
           </div>
-          <div class="closet-heading-side">
-            <a href="#/photo-cleanup" class="closet-cleanup-link" title="직접 찍은 사진 배경 지우기">
-              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11"/><path d="M2.5 12.5 7 9l3 2.5 2.5-2 5 4"/><path d="M14 2v3M12.5 3.5h3"/></svg>
-              사진 정리
-            </a>
-            <span class="closet-result-count" id="closet-result-count">불러오는 중</span>
-          </div>
+          <span class="closet-result-count" id="closet-result-count">불러오는 중</span>
         </div>
 
         <div class="closet-tools">
@@ -329,7 +322,7 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
     return `
       <a href="#/cloth/${encodeURIComponent(item.id)}" class="cloth-card" title="${escapeHtml(displayName)}">
         <div class="cloth-thumb-wrap">
-          ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" class="cloth-thumb${thumbFitClass(image)}"${thumbFitStyle(image)} loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ""}
+          ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(displayName)}" class="cloth-thumb" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">` : ""}
           <div class="closet-image-fallback" ${image ? "hidden" : ""}>NO IMAGE</div>
           ${!item.thickness ? `<span class="badge badge-warning" title="두께 정보가 없어 날씨 추천에서 제외됩니다">정보 부족</span>` : ""}
           ${hot ? `<span class="badge-hot" title="가장 많이 입은 옷 ${hot.rank}위 · ${hot.count}회" aria-label="가장 많이 입은 옷 ${hot.rank}위, ${hot.count}회 착용"><span class="badge-hot-no" aria-hidden="true">No.</span><span class="badge-hot-rank" aria-hidden="true">${hot.rank}</span></span>` : ""}
@@ -343,7 +336,6 @@ function renderGrid(clothes, activeCategory, searchText, sortBy, container, page
         </div>
       </a>`;
   }).join("")}</div>`;
-  fitThumbs(container);
 }
 
 // 칸 수 버튼용 얇은 선 아이콘: 세로 칸을 n개로 나눈 사각형
@@ -355,45 +347,6 @@ function gridIcon(n) {
   }).join("");
   return `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/>${lines}</svg>`;
 }
-
-// ---------------------------------------------------------------------------
-// 사진 배경 맞추기
-// 쇼핑몰 사진은 흰색·연회색 등 배경이 제각각이라 격자에 놓으면 상자처럼 보인다.
-// 사진 가장자리 색을 재서
-//  - 단색 밝은 배경(상품 사진)이면: 그 배경이 딱 흰색이 되도록 밝기를 살짝 올린다
-//    → CSS의 multiply가 흰색을 크림 매트 색으로 녹여, 모든 옷이 같은 바탕 위에 놓인다
-//  - 직접 찍은 사진처럼 배경이 어둡거나 얼룩덜룩하면: 손대지 않고 꽉 채워 보여준다
-// 결과는 사진별로 기억해 두어 탭을 바꿀 때 다시 계산하지 않는다.
-// ---------------------------------------------------------------------------
-const thumbFit = new Map(); // src -> { photo: boolean, lift: number }
-
-function thumbFitClass(src) {
-  const fit = thumbFit.get(src);
-  return fit ? (fit.photo ? " is-photo" : " is-studio") : "";
-}
-function thumbFitStyle(src) {
-  const fit = thumbFit.get(src);
-  return fit && !fit.photo ? ` style="--lift:${fit.lift}"` : "";
-}
-
-function fitThumbs(root) {
-  root.querySelectorAll("img.cloth-thumb:not(.is-photo):not(.is-studio)").forEach(img => {
-    const apply = () => {
-      const src = img.getAttribute("src");
-      let fit = thumbFit.get(src);
-      if (!fit) {
-        fit = measureThumb(img);
-        if (!fit) return;
-        thumbFit.set(src, fit);
-      }
-      img.classList.add(fit.photo ? "is-photo" : "is-studio");
-      if (!fit.photo) img.style.setProperty("--lift", String(fit.lift));
-    };
-    if (img.complete && img.naturalWidth) apply();
-    else img.addEventListener("load", apply, { once: true });
-  });
-}
-
 
 // 사진 아래 한 줄 설명: "종류 · ● 색" (기타·미입력은 빼서 군더더기를 줄인다)
 function metaRow(item) {
