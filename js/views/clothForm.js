@@ -13,7 +13,7 @@ import { mapMusinsaItem } from "../importMap.js";
 import { 
   CATEGORIES, 
   SUBCATEGORIES,
-  COLORS, 
+  COLOR_GROUPS, 
   THICKNESSES, 
   SEASONS, 
   DEFAULT_MOODS 
@@ -152,7 +152,7 @@ export async function renderClothFormView(container, params = {}) {
                   </label>
                   <select id="cloth-color" name="color" class="form-control">
                     <option value="">색상 선택 안 함</option>
-                    ${COLORS.map(c => `<option value="${c}">${c}</option>`).join('')}
+                    ${COLOR_GROUPS.map(g => `<optgroup label="${g.label}">${g.colors.map(([c]) => `<option value="${c}">${c}</option>`).join('')}</optgroup>`).join('')}
                   </select>
                 </div>
 

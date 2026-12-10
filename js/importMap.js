@@ -87,11 +87,17 @@ const SUB_REFINE = {
   ]
 };
 
+// 구체적인 이름을 먼저 본다 (예: "스카이 블루"를 "블루"보다 먼저)
 const COLOR_WORDS = [
-  ["블랙", /블랙|black/i], ["화이트", /화이트|white|아이보리|크림/i], ["그레이", /그레이|gray|grey|차콜|멜란지/i],
-  ["네이비", /네이비|navy/i], ["베이지", /베이지|beige|샌드/i], ["브라운", /브라운|brown|모카|카멜|초코/i],
-  ["카키", /카키|khaki|올리브/i], ["블루", /블루|blue|인디고|스카이/i], ["그린", /그린|green/i],
-  ["레드", /레드|red|버건디|와인/i], ["옐로우", /옐로우|yellow|머스타드/i]
+  ["라이트 그레이", /라이트\s*그레이|light\s*gr[ae]y|멜란지/i], ["차콜", /차콜(\s*그레이)?|charcoal(\s*gr[ae]y)?/i],
+  ["다크 브라운", /다크\s*브라운|dark\s*brown|초코/i], ["스카이 블루", /스카이(\s*블루)?|sky\s*blue|라이트\s*블루|light\s*blue/i],
+  ["아이보리", /아이보리|ivory|크림|cream|에크루|ecru/i], ["오트밀", /오트밀|oatmeal/i], ["카멜", /카멜|camel|\btan\b/i],
+  ["인디고", /인디고|indigo|데님\s*블루/i], ["버건디", /버건디|burgundy|와인|wine/i], ["머스타드", /머스타드|mustard/i],
+  ["블랙", /블랙|black/i], ["화이트", /화이트|white/i], ["그레이", /그레이|gray|grey/i],
+  ["네이비", /네이비|navy/i], ["베이지", /베이지|beige|샌드|sand/i], ["브라운", /브라운|brown|모카/i],
+  ["카키", /카키|khaki|올리브|olive/i], ["블루", /블루|blue/i], ["민트", /민트|mint/i], ["그린", /그린|green/i],
+  ["레드", /레드|\bred\b/i], ["핑크", /핑크|pink/i], ["오렌지", /오렌지|orange/i], ["옐로우", /옐로우|yellow/i],
+  ["퍼플", /퍼플|purple|라벤더|lavender/i]
 ];
 
 /**
@@ -119,6 +125,14 @@ export function mapMusinsaItem(item = {}) {
 // 색이 딱 하나만 언급됐을 때만 채운다 (여러 색 상품은 비워 둠)
 function guessColor(text) {
   if (!text || /\d+\s*(color|컬러|col)/i.test(text)) return "";
-  const hits = COLOR_WORDS.filter(([, re]) => re.test(text)).map(([c]) => c);
+  // 찾은 글자는 지워 가며 본다 ("스카이 블루"가 "블루"로 한 번 더 잡히지 않게)
+  let rest = text;
+  const hits = [];
+  for (const [c, re] of COLOR_WORDS) {
+    if (re.test(rest)) {
+      hits.push(c);
+      rest = rest.replace(new RegExp(re.source, "gi"), " ");
+    }
+  }
   return hits.length === 1 && COLORS.includes(hits[0]) ? hits[0] : "";
 }

@@ -4,7 +4,7 @@
  */
 import { getClothes, getOutfitLogs } from "../db.js";
 import { getTopWorn } from "../wearStats.js";
-import { CATEGORIES } from "../config.js";
+import { CATEGORIES, COLOR_SWATCH } from "../config.js";
 import { getKstDateString, diffDays } from "../dateUtil.js";
 
 let currentCategoryTab = "전체";
@@ -19,13 +19,6 @@ let hotRanks = new Map();
 
 // 옷 id -> { count, lastDate }  (착용 기록에서 계산)
 let wearMap = new Map();
-
-// 색상 이름 -> 스와치 색 (config.js 의 COLORS 와 같은 이름)
-const COLOR_SWATCH = {
-  "블랙": "#1c1c1c", "화이트": "#f7f5ef", "그레이": "#8a8a8a", "네이비": "#1f2b4a",
-  "베이지": "#d2bf99", "브라운": "#6b4426", "카키": "#6b6a3f", "블루": "#4a6a9a",
-  "그린": "#2f5a3a", "레드": "#9b2a2a", "옐로우": "#e0b93a"
-};
 
 // 목록 → 옷 상세 → 뒤로 올 때 보던 위치로 돌아가기
 const SCROLL_KEY = "closetScrollY";

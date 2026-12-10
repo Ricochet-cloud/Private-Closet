@@ -37,21 +37,38 @@ export const SUBCATEGORIES = {
 export const OUTER_CATEGORIES = ['아우터'];
 export const INNER_CATEGORIES = ['니트', '스웨트', '셔츠'];
 
-// 색상 선택지
-export const COLORS = [
-  '블랙',
-  '화이트',
-  '그레이',
-  '네이비',
-  '베이지',
-  '브라운',
-  '카키',
-  '블루',
-  '그린',
-  '레드',
-  '옐로우',
-  '기타'
+// 색상 선택지 (등록 화면에서 묶음별로 보여줌)
+// [이름, 카드에 찍히는 작은 동그라미 색]
+export const COLOR_GROUPS = [
+  { label: '무채색', colors: [
+    ['블랙', '#1c1c1c'], ['차콜', '#3b3b3d'], ['그레이', '#8a8a8a'],
+    ['라이트 그레이', '#c6c5c0'], ['화이트', '#f7f5ef']
+  ] },
+  { label: '뉴트럴', colors: [
+    ['아이보리', '#ede4cc'], ['오트밀', '#d8ccb4'], ['베이지', '#d2bf99'],
+    ['카멜', '#b3824b'], ['브라운', '#6b4426'], ['다크 브라운', '#3d2a1d']
+  ] },
+  { label: '블루', colors: [
+    ['네이비', '#1f2b4a'], ['인디고', '#34476b'], ['블루', '#4a6a9a'], ['스카이 블루', '#a9c3de']
+  ] },
+  { label: '그린', colors: [
+    ['카키', '#6b6a3f'], ['그린', '#2f5a3a'], ['민트', '#a9d0bf']
+  ] },
+  { label: '레드·웜톤', colors: [
+    ['버건디', '#64202b'], ['레드', '#9b2a2a'], ['핑크', '#e2a9b3'],
+    ['오렌지', '#cf7430'], ['머스타드', '#c39529'], ['옐로우', '#e0b93a']
+  ] },
+  { label: '그 밖에', colors: [
+    ['퍼플', '#6b4c7a'], ['기타', '']
+  ] }
 ];
+
+export const COLORS = COLOR_GROUPS.flatMap(g => g.colors.map(([name]) => name));
+
+// 색상 이름 -> 스와치 색
+export const COLOR_SWATCH = Object.fromEntries(
+  COLOR_GROUPS.flatMap(g => g.colors).filter(([, hex]) => hex)
+);
 
 // 두께 선택지
 export const THICKNESSES = [
