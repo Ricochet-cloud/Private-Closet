@@ -10,6 +10,7 @@ import { renderClosetView } from "./views/closet.js";
 import { renderClothFormView } from "./views/clothForm.js";
 import { renderTodayView } from "./views/today.js";
 import { renderLogView } from "./views/log.js";
+import { renderPackListView, renderPackDetailView, renderPackFormView } from "./views/pack.js";
 
 const appContainer = document.getElementById("app");
 const navContainer = document.getElementById("main-nav");
@@ -78,6 +79,9 @@ function updateNavbar(hash) {
           </a>
           <a href="#/log" class="nav-link ${hash.startsWith('#/log') ? 'active' : ''}">
             착용 기록
+          </a>
+          <a href="#/pack" class="nav-link ${hash.startsWith('#/pack') ? 'active' : ''}">
+            짐 챙기기
           </a>
         </nav>
 
@@ -176,6 +180,20 @@ async function router() {
     renderTodayView(appContainer);
   } else if (hash === "#/log") {
     renderLogView(appContainer);
+  } else if (path === "#/pack") {
+    await renderPackListView(appContainer);
+  } else if (path === "#/pack/new") {
+    await renderPackFormView(appContainer, { mode: "new" });
+  } else if (path.startsWith("#/pack/")) {
+    // #/pack/{id} 는 체크 화면, #/pack/{id}/edit 는 수정 화면
+    const [id, sub] = path.replace("#/pack/", "").split("/");
+    if (!id) {
+      window.location.hash = "#/pack";
+    } else if (sub === "edit") {
+      await renderPackFormView(appContainer, { mode: "edit", id });
+    } else {
+      await renderPackDetailView(appContainer, { id });
+    }
   } else {
     // 정의되지 않은 경로는 옷장 목록으로 이동
     window.location.hash = "#/closet";

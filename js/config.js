@@ -221,6 +221,9 @@ export const TIMEZONE = "Asia/Seoul";
 // [3단계] 추천이 아닌 직접 고른 옷으로 기록했을 때 코디 라벨
 export const MANUAL_LOG_LABEL = "직접 기록";
 
+// 짐 챙기기: 집을 떠나는 이유 선택지
+export const PACK_KINDS = ["여행", "출장", "알바", "기타"];
+
 // [2단계] 색 충돌 목록 (PRD: 비워 두고 시작하여 추천 결과를 보며 채움)
 // 예: [['블랙', '브라운'], ['레드', '그린']]
 export const COLOR_CLASH = [];

@@ -193,6 +193,7 @@ service cloud.firestore {
 |clothes / 자동 ID|category, name, brand, color, thickness, seasons\[], moods\[], memo, thumb, createdAt, updatedAt|thumb은 400px WebP 데이터 URL. seasons, moods는 배열로 저장|
 |clothImages / 옷 ID와 동일|dataUrl, width, height, bytes|보기용 사진(긴 변 1200px). 옷 삭제 시 함께 삭제|
 |outfitLogs / 날짜 (YYYY-MM-DD)|wearDate, itemIds\[], weatherSummary, moodLabel, createdAt|문서 ID가 날짜라 하루 1건이 자동으로 지켜짐. 같은 날 다시 저장하면 덮어쓰기, 취소는 문서 삭제|
+|packingLists / 자동 ID|title, kind, startDate, endDate, memo, itemIds\[], packedIds\[], done, createdAt, updatedAt|여행·출장·알바 짐 목록. itemIds는 가져갈 옷, packedIds는 그중 가방에 넣은 옷. 날짜는 비워둘 수 있음|
 
 * 코디 구성은 `itemIds` 배열에 옷 ID를 담는다. v1의 outfit\_log\_items 테이블은 필요 없다
 * 옷을 삭제해도 착용 기록의 `itemIds`는 그대로 두고, 화면에서 없는 ID를 "삭제된 옷"으로 표시한다

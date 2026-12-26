@@ -63,7 +63,7 @@
 │  ├─ app.js            # 시작점 및 해시 라우터 (인증 가드 포함)
 │  ├─ firebase.js       # Firebase 초기화, 오프라인 캐시, App Check 초기화
 │  ├─ auth.js           # 이메일/비밀번호 로그인, 세션 유지, 로그아웃
-│  ├─ db.js             # Firestore 'clothes' CRUD, 'outfitLogs'(착용 기록) 저장·삭제·조회
+│  ├─ db.js             # Firestore 'clothes' CRUD, 'outfitLogs'(착용 기록)·'packingLists'(짐 목록) 저장·삭제·조회
 │  ├─ dateUtil.js       # 한국 시간(Asia/Seoul) 기준 날짜 계산·표시 헬퍼
 │  ├─ weather.js        # Open-Meteo 날씨 조회 (API 키 불필요)
 │  ├─ aiRecommend.js    # AI 코디 추천·옷 사진 분석 (Firebase AI Logic), 응답 검증, 오류 분류
@@ -77,7 +77,8 @@
 │     ├─ closet.js      # 옷장 목록 (#/closet)
 │     ├─ clothForm.js   # 옷 등록/수정/삭제 (#/cloth/new, #/cloth/:id)
 │     ├─ today.js       # 오늘의 코디 (#/today): AI / 기존 방식 탭
-│     └─ log.js         # 착용 기록 (#/log)
+│     ├─ log.js         # 착용 기록 (#/log)
+│     └─ pack.js        # 짐 챙기기 (#/pack, #/pack/new, #/pack/:id, #/pack/:id/edit)
 ├─ firestore.rules      # Firestore 보안 규칙 사본 (OWNER_UID 교체용)
 ├─ test-recommend.js    # 추천 규칙 확인용 테스트
 ├─ test-recommend.html  # 위 테스트의 브라우저 버전

@@ -16,11 +16,14 @@ import {
   updateDoc,
   deleteDoc,
   deleteField,
+  arrayUnion,
+  arrayRemove,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
 
 const CLOTHES_COLLECTION = "clothes";
 const OUTFIT_LOGS_COLLECTION = "outfitLogs";
+const PACKING_LISTS_COLLECTION = "packingLists";
 const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -307,4 +310,117 @@ export function summarizeWear(logs, clothId) {
   }
 
   return { count, lastDate };
+}
+
+/* ==========================================================================
+   짐 챙기기 (packingLists)
+   여행·출장·알바처럼 집을 떠날 때 가져갈 옷 목록.
+   itemIds = 가져가기로 한 옷, packedIds = 그중 실제로 가방에 넣은 옷
+   ========================================================================== */
+
+function toPackingList(d) {
+  const data = d.data();
+  const itemIds = Array.isArray(data.itemIds) ? data.itemIds : [];
+  const packedIds = Array.isArray(data.packedIds) ? data.packedIds : [];
+  return {
+    id: d.id,
+    ...data,
+    itemIds,
+    packedIds: packedIds.filter((id) => itemIds.includes(id))
+  };
+}
+
+/**
+ * 짐 목록 전체 조회 (정렬은 화면에서 한다)
+ * @returns {Promise<Array<{id: string, title: string, kind: string, startDate: string, endDate: string, memo: string, itemIds: string[], packedIds: string[], done: boolean}>>}
+ */
+export async function getPackingLists() {
+  assertDbAvailable();
+  const snap = await getDocs(collection(db, PACKING_LISTS_COLLECTION));
+  const list = [];
+  snap.forEach((d) => list.push(toPackingList(d)));
+  return list;
+}
+
+/**
+ * 짐 목록 하나 조회
+ * @param {string} id
+ */
+export async function getPackingList(id) {
+  assertDbAvailable();
+  if (!id) return null;
+  const snap = await getDoc(doc(db, PACKING_LISTS_COLLECTION, id));
+  return snap.exists() ? toPackingList(snap) : null;
+}
+
+function packingPayload(entry) {
+  for (const date of [entry.startDate, entry.endDate]) {
+    if (date && !DATE_ID_PATTERN.test(date)) {
+      throw new Error("날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)");
+    }
+  }
+  return {
+    title: String(entry.title || "").trim().slice(0, 60),
+    kind: entry.kind || "",
+    startDate: entry.startDate || "",
+    endDate: entry.endDate || "",
+    memo: String(entry.memo || "").trim().slice(0, 1000),
+    itemIds: Array.isArray(entry.itemIds) ? entry.itemIds : [],
+    updatedAt: serverTimestamp()
+  };
+}
+
+/**
+ * 새 짐 목록 만들기
+ * @returns {Promise<string>} 생성된 문서 ID
+ */
+export async function addPackingList(entry) {
+  assertDbAvailable();
+  const ref = await addDoc(collection(db, PACKING_LISTS_COLLECTION), {
+    ...packingPayload(entry),
+    packedIds: [],
+    done: false,
+    createdAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
+/**
+ * 짐 목록 수정. 이미 챙긴 체크는 그대로 두고, 목록에서 뺀 옷의 체크만 지운다.
+ * @param {string} id
+ * @param {Object} entry
+ * @param {string[]} removedIds 이번 수정으로 목록에서 빠진 옷 ID
+ */
+export async function updatePackingList(id, entry, removedIds = []) {
+  assertDbAvailable();
+  const payload = packingPayload(entry);
+  if (removedIds.length > 0) payload.packedIds = arrayRemove(...removedIds);
+  await updateDoc(doc(db, PACKING_LISTS_COLLECTION, id), payload);
+  return id;
+}
+
+/**
+ * 옷 한 벌의 챙김 체크 켜기/끄기 (빠르게 여러 번 눌러도 서로 덮어쓰지 않는다)
+ */
+export async function setItemPacked(id, clothId, packed) {
+  assertDbAvailable();
+  await updateDoc(doc(db, PACKING_LISTS_COLLECTION, id), {
+    packedIds: packed ? arrayUnion(clothId) : arrayRemove(clothId)
+  });
+}
+
+/**
+ * 다녀옴 표시 켜기/끄기
+ */
+export async function setPackingDone(id, done) {
+  assertDbAvailable();
+  await updateDoc(doc(db, PACKING_LISTS_COLLECTION, id), { done: Boolean(done), updatedAt: serverTimestamp() });
+}
+
+/**
+ * 짐 목록 삭제 (옷장의 옷은 건드리지 않는다)
+ */
+export async function deletePackingList(id) {
+  assertDbAvailable();
+  await deleteDoc(doc(db, PACKING_LISTS_COLLECTION, id));
 }

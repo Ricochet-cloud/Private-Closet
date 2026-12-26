@@ -2892,3 +2892,76 @@ button, input, select, textarea {
     font-size: 16px;
   }
 }
+
+/* ==========================================================================
+   짐 챙기기 (여행·출장·알바)
+   ========================================================================== */
+.pack-page { padding-top: var(--spacing-2); }
+
+.pack-kind { color: var(--color-brass-dark); font-size: var(--font-size-xs); font-weight: 700; letter-spacing: var(--letter-spacing-wide); }
+.pack-status { color: var(--color-navy); font-family: var(--font-serif); font-size: var(--font-size-sm); font-weight: 700; }
+.pack-count { color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; }
+.pack-meter { flex: 1; height: 3px; background: var(--color-border); overflow: hidden; }
+.pack-meter span { display: block; height: 100%; background: var(--color-brass); transition: width var(--transition-fast); }
+
+.pack-section { margin-bottom: var(--spacing-8); }
+.pack-section-title { margin-bottom: var(--spacing-3); font-family: var(--font-serif); font-size: var(--font-size-lg); font-weight: 700; }
+
+/* 목록 카드 */
+.pack-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--spacing-4); }
+.pack-card { display: flex; flex-direction: column; min-width: 0; padding: var(--spacing-5); background: var(--color-surface); border: 1px solid var(--color-border); transition: border-color var(--transition-fast); }
+.pack-card:hover { border-color: var(--color-navy); }
+.pack-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-2); }
+.pack-card-title { margin-top: var(--spacing-1); font-family: var(--font-serif); font-size: var(--font-size-lg); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.pack-card-date { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.pack-card-thumbs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--spacing-1); margin-top: var(--spacing-3); }
+.pack-card-thumbs img, .pack-thumb-empty { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--color-photo-bg); }
+.pack-card-more { display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.pack-card-foot { display: flex; align-items: center; gap: var(--spacing-3); margin-top: auto; padding-top: var(--spacing-4); }
+
+/* 체크 화면 */
+.pack-detail-eyebrow { display: flex; align-items: baseline; gap: var(--spacing-3); }
+.pack-detail-header .page-title { overflow-wrap: anywhere; }
+.pack-summary { display: flex; align-items: center; gap: var(--spacing-3); margin-bottom: var(--spacing-6); }
+.pack-memo { margin-bottom: var(--spacing-6); padding: var(--spacing-4); background: var(--color-brass-tint); border: 1px solid var(--color-border); }
+.pack-memo h2 { color: var(--color-brass-dark); font-size: var(--font-size-xs); font-weight: 700; letter-spacing: var(--letter-spacing-wide); }
+.pack-memo p { margin-top: var(--spacing-1); font-size: var(--font-size-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pack-group { margin-bottom: var(--spacing-6); }
+.pack-group-title { padding-bottom: var(--spacing-2); border-bottom: 1px solid var(--color-border); font-family: var(--font-serif); font-size: var(--font-size-base); font-weight: 700; }
+.pack-group-title span { color: var(--color-text-subtle); font-family: var(--font-sans); font-size: var(--font-size-xs); font-weight: 400; }
+.pack-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--spacing-8); }
+.pack-item { display: flex; align-items: center; gap: var(--spacing-3); min-width: 0; padding: var(--spacing-3) 0; border: 0; border-bottom: 1px solid var(--color-border); background: transparent; text-align: left; cursor: pointer; }
+.pack-box { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--color-border-dark); color: transparent; transition: background-color var(--transition-fast); }
+.pack-item:hover .pack-box { border-color: var(--color-forest); }
+.pack-item.is-packed .pack-box { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-white); }
+.pack-item-img { flex: none; width: 48px; height: 60px; object-fit: cover; background: var(--color-photo-bg); }
+.pack-item-text { display: flex; flex-direction: column; min-width: 0; }
+.pack-item-name { font-size: var(--font-size-sm); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.pack-item-meta { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.pack-item.is-packed .pack-item-name { color: var(--color-text-muted); font-weight: 400; }
+.pack-detail-foot { display: flex; justify-content: flex-end; margin-top: var(--spacing-8); }
+
+/* 만들기·수정 화면 */
+.pack-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--spacing-6); margin-bottom: var(--spacing-3); }
+.pack-field-wide { grid-column: 1 / -1; }
+.pack-kinds { min-width: 0; border: 0; }
+.pack-kinds .pill-check-label { position: relative; }
+.pack-kinds input:focus-visible + .pill-check-text { outline: 2px solid var(--color-brass); outline-offset: 2px; }
+.pack-fields .form-control { min-width: 0; }
+.pack-tabs { margin-bottom: var(--spacing-4); }
+.pack-form .pick-grid { max-height: none; overflow: visible; }
+.pack-form-error { color: var(--color-burgundy); font-size: var(--font-size-sm); }
+.pack-form-error:not(:empty) { margin-top: var(--spacing-4); }
+/* 옷이 많아도 고른 옷과 저장 버튼이 늘 보이게 화면 아래에 붙여둔다 */
+.pack-form-actions { position: sticky; bottom: 0; z-index: 10; padding-bottom: calc(var(--spacing-3) + env(safe-area-inset-bottom)); background: var(--color-bg); }
+
+[data-theme="dark"] .pack-page img { filter: brightness(.9); }
+[data-theme="dark"] .pack-page input[type="date"] { color-scheme: dark; }
+
+@media (max-width: 640px) {
+  .pack-items { grid-template-columns: 1fr; }
+  .pack-fields { column-gap: var(--spacing-3); }
+  .pack-fields .form-group:first-child, .pack-kinds { grid-column: 1 / -1; }
+  /* 아이폰 사파리는 16px보다 작은 입력칸을 누르면 화면을 확대한다 */
+  .pack-fields .form-control { font-size: 16px; }
+}
