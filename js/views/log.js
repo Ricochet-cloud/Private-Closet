@@ -12,6 +12,7 @@ import { getClothes, getOutfitLogs, saveOutfitLog, deleteOutfitLog, saveOutfitLo
 import { weekStart, weekLabel, weekRangeText, logsInWeek, addDays, buildWeeklyDraft } from "../blogExport.js";
 import { fetchTodayWeather } from "../weather.js";
 import { getKstDateString, formatLogDate } from "../dateUtil.js";
+import { recordSwitch } from "../recordSwitch.js";
 import { CATEGORIES, MANUAL_LOG_LABEL } from "../config.js";
 import { getTopWorn, getCurrentSeason, DEFAULT_EXCLUDED_CATEGORIES } from "../wearStats.js";
 
@@ -20,6 +21,7 @@ export async function renderLogView(container) {
 
   container.innerHTML = `
     <div class="log-page">
+      ${recordSwitch("log")}
       <div class="page-header">
         <div>
           <h1 class="page-title">착용 기록</h1>

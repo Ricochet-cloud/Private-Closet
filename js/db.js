@@ -24,6 +24,7 @@ import {
 const CLOTHES_COLLECTION = "clothes";
 const OUTFIT_LOGS_COLLECTION = "outfitLogs";
 const PACKING_LISTS_COLLECTION = "packingLists";
+const PERFUMES_COLLECTION = "perfumes";
 const DATE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -423,4 +424,78 @@ export async function setPackingDone(id, done) {
 export async function deletePackingList(id) {
   assertDbAvailable();
   await deleteDoc(doc(db, PACKING_LISTS_COLLECTION, id));
+}
+
+/* ==========================================================================
+   향수칸 (perfumes)
+   notes = { top, heart, base } 각각 향 재료 이름 배열 (perfumeNotes.js 의 이름 또는 직접 적은 이름)
+   ========================================================================== */
+
+function toPerfume(d) {
+  const data = d.data();
+  const names = (key) => (Array.isArray(data.notes?.[key]) ? data.notes[key] : []);
+  return {
+    id: d.id,
+    ...data,
+    name: data.name || "",
+    notes: { top: names("top"), heart: names("heart"), base: names("base") }
+  };
+}
+
+/**
+ * 향수 전체 조회 (최근에 추가한 순)
+ */
+export async function getPerfumes() {
+  assertDbAvailable();
+  const snap = await getDocs(collection(db, PERFUMES_COLLECTION));
+  const list = [];
+  snap.forEach((d) => list.push(toPerfume(d)));
+  const time = (p) => (p.createdAt?.toMillis ? p.createdAt.toMillis() : (p.createdAt || 0));
+  return list.sort((a, b) => time(b) - time(a));
+}
+
+/**
+ * 향수 하나 조회
+ * @param {string} id
+ */
+export async function getPerfume(id) {
+  assertDbAvailable();
+  if (!id) return null;
+  const snap = await getDoc(doc(db, PERFUMES_COLLECTION, id));
+  return snap.exists() ? toPerfume(snap) : null;
+}
+
+function perfumePayload(entry) {
+  return {
+    name: String(entry.name || "").trim().slice(0, 60),
+    brand: String(entry.brand || "").trim().slice(0, 60),
+    memo: String(entry.memo || "").trim().slice(0, 120),
+    bottle: entry.bottle || "",
+    notes: { top: entry.notes.top, heart: entry.notes.heart, base: entry.notes.base },
+    updatedAt: serverTimestamp()
+  };
+}
+
+/**
+ * 향수 추가
+ * @returns {Promise<string>} 생성된 문서 ID
+ */
+export async function addPerfume(entry) {
+  assertDbAvailable();
+  const ref = await addDoc(collection(db, PERFUMES_COLLECTION), {
+    ...perfumePayload(entry),
+    createdAt: serverTimestamp()
+  });
+  return ref.id;
+}
+
+export async function updatePerfume(id, entry) {
+  assertDbAvailable();
+  await updateDoc(doc(db, PERFUMES_COLLECTION, id), perfumePayload(entry));
+  return id;
+}
+
+export async function deletePerfume(id) {
+  assertDbAvailable();
+  await deleteDoc(doc(db, PERFUMES_COLLECTION, id));
 }

@@ -11,6 +11,7 @@ import { renderClothFormView } from "./views/clothForm.js";
 import { renderTodayView } from "./views/today.js";
 import { renderLogView } from "./views/log.js";
 import { renderPackListView, renderPackDetailView, renderPackFormView } from "./views/pack.js";
+import { renderPerfumeView, renderPerfumeFormView } from "./views/perfume.js";
 
 const appContainer = document.getElementById("app");
 const navContainer = document.getElementById("main-nav");
@@ -77,11 +78,11 @@ function updateNavbar(hash) {
           <a href="#/today" class="nav-link ${hash.startsWith('#/today') ? 'active' : ''}">
             오늘의 코디
           </a>
-          <a href="#/log" class="nav-link ${hash.startsWith('#/log') ? 'active' : ''}">
+          <a href="#/log" class="nav-link ${hash.startsWith('#/log') || hash.startsWith('#/pack') ? 'active' : ''}">
             착용 기록
           </a>
-          <a href="#/pack" class="nav-link ${hash.startsWith('#/pack') ? 'active' : ''}">
-            짐 챙기기
+          <a href="#/perfume" class="nav-link ${hash.startsWith('#/perfume') ? 'active' : ''}">
+            향수
           </a>
         </nav>
 
@@ -194,6 +195,12 @@ async function router() {
     } else {
       await renderPackDetailView(appContainer, { id });
     }
+  } else if (path === "#/perfume") {
+    await renderPerfumeView(appContainer);
+  } else if (path === "#/perfume/new") {
+    await renderPerfumeFormView(appContainer, { mode: "new" });
+  } else if (path.startsWith("#/perfume/") && path.endsWith("/edit")) {
+    await renderPerfumeFormView(appContainer, { mode: "edit", id: decodeURIComponent(path.split("/")[2]) });
   } else {
     // 정의되지 않은 경로는 옷장 목록으로 이동
     window.location.hash = "#/closet";
