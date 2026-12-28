@@ -72,7 +72,8 @@
 │  ├─ imageResize.js    # Canvas 기반 고화질(1200px)·썸네일(400px) WebP 압축
 │  ├─ imageStore.js     # 사진 저장/조회/삭제 ('clothImages' 컬렉션)
 │  ├─ recordSwitch.js   # 착용 기록 맨 위 "입은 옷 / 짐 챙기기" 전환
-│  ├─ perfumeNotes.js   # 향 재료 이름·그림·색 목록
+│  ├─ perfumeNotes.js   # 향 재료 이름·그림·색·다른 이름 목록
+│  ├─ perfumeNoteFinder.js # 향 재료 검색, 상품 설명에서 재료 뽑기
 │  ├─ perfumeBottle.js  # 향수병 그림(SVG), 향에 맞춰 색이 바뀜
 │  ├─ config.js         # 카테고리·두께·계절·무드 상수, AI 설정(AI_CONFIG), SDK 버전 주소
 │  └─ views/

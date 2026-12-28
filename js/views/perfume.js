@@ -8,7 +8,8 @@
 
 import { getPerfumes, getPerfume, addPerfume, updatePerfume, deletePerfume } from "../db.js";
 import { bottleSvg, BOTTLE_SHAPES, DEFAULT_BOTTLE } from "../perfumeBottle.js";
-import { NOTE_GROUPS, NOTE_LAYERS, MAX_NOTES_PER_LAYER, noteImage, layerColors } from "../perfumeNotes.js";
+import { NOTE_GROUPS, NOTE_LAYERS, MAX_NOTES_PER_LAYER, findNote, noteImage, layerColors } from "../perfumeNotes.js";
+import { searchNotes, parseNotes } from "../perfumeNoteFinder.js";
 
 const LOADING = `<div class="loading-state"><div class="spinner"></div><p class="mt-2 text-sm text-muted">향수를 불러오는 중입니다...</p></div>`;
 const REMOVE_ICON = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
@@ -158,6 +159,7 @@ export async function renderPerfumeFormView(container, { mode, id }) {
     notes: Object.fromEntries(NOTE_LAYERS.map(({ key }) => [key, [...(saved?.notes[key] || [])]]))
   };
   let layer = NOTE_LAYERS[0].key;
+  let group = NOTE_GROUPS[0].label;
   const backHref = isEdit ? `#/perfume?id=${encodeURIComponent(id)}` : "#/perfume";
 
   page.innerHTML = `
@@ -195,6 +197,13 @@ export async function renderPerfumeFormView(container, { mode, id }) {
         </fieldset>
 
         <h2 class="form-label">향 고르기</h2>
+        <details class="perfume-paste">
+          <summary>상품 설명 붙여넣고 한 번에 채우기</summary>
+          <label for="perfume-paste" class="text-xs text-muted">Top · Middle · Base가 적힌 부분을 복사해서 그대로 붙여넣으면 돼요.</label>
+          <textarea id="perfume-paste" class="form-control" rows="5" placeholder="Top: Bergamot, Neroli&#10;Middle: Almond, Heliotrope&#10;Base: Sandalwood, Musk"></textarea>
+          <button type="button" id="btn-paste-notes" class="btn btn-secondary btn-sm">향 채우기</button>
+        </details>
+        <p class="perfume-paste-result" id="perfume-paste-result" role="status"></p>
         <div class="category-tabs-container perfume-tabs">
           <div class="category-tabs">
             ${NOTE_LAYERS.map(({ key, label }) => `<button type="button" class="tab-btn" data-layer="${key}">${label}<span class="tab-count"></span></button>`).join("")}
@@ -202,23 +211,12 @@ export async function renderPerfumeFormView(container, { mode, id }) {
         </div>
         <p class="text-xs text-muted" id="perfume-layer-hint"></p>
         <div class="perfume-picked" id="perfume-picked"></div>
-        <div id="perfume-notes">
-          ${NOTE_GROUPS.map((g) => `
-            <h3 class="perfume-group-title">${g.label}</h3>
-            <div class="perfume-note-grid">
-              ${g.notes.map(([name]) => `
-                <button type="button" class="perfume-note" data-note="${name}">
-                  <img src="${noteImage(name)}" alt="" loading="lazy" /><span>${name}</span>
-                </button>`).join("")}
-            </div>`).join("")}
+        <label for="perfume-search" class="sr-only">향 재료 찾기</label>
+        <input type="search" id="perfume-search" class="form-control perfume-search" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="네롤리, neroli, ㄴㄹㄹ로 찾기" />
+        <div class="perfume-groups" id="perfume-groups" role="group" aria-label="향 종류">
+          ${NOTE_GROUPS.map((g) => `<button type="button" class="perfume-group" data-group="${g.label}">${g.label}</button>`).join("")}
         </div>
-        <div class="form-group perfume-custom">
-          <label for="perfume-custom" class="form-label">목록에 없는 향</label>
-          <div class="perfume-custom-row">
-            <input type="text" id="perfume-custom" class="form-control" maxlength="20" autocomplete="off" placeholder="예: 튜베로즈" />
-            <button type="button" id="btn-custom-note" class="btn btn-secondary">넣기</button>
-          </div>
-        </div>
+        <div id="perfume-notes"></div>
         ${isEdit ? `<button type="button" id="btn-perfume-delete" class="btn btn-danger btn-sm">향수 삭제</button>` : ""}
       </div>
 
@@ -233,7 +231,9 @@ export async function renderPerfumeFormView(container, { mode, id }) {
   const form = page.querySelector("#perfume-form");
   const errorBox = page.querySelector("#perfume-error");
   const nameInput = page.querySelector("#perfume-name");
-  const customInput = page.querySelector("#perfume-custom");
+  const searchInput = page.querySelector("#perfume-search");
+  const noteBox = page.querySelector("#perfume-notes");
+  const pasteResult = page.querySelector("#perfume-paste-result");
 
   function drawBottles() {
     page.querySelectorAll("[data-preview]").forEach((el) => { el.innerHTML = bottle(draft); });
@@ -253,9 +253,48 @@ export async function renderPerfumeFormView(container, { mode, id }) {
       `${NOTE_LAYERS.find((l) => l.key === layer).hint} · 맨 앞에 고른 재료가 병 색이 돼요`;
     page.querySelector("#perfume-picked").innerHTML = names.map((name) => `
       <button type="button" class="perfume-chip" data-unpick="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 빼기">${escapeHtml(name)}${REMOVE_ICON}</button>`).join("");
-    page.querySelectorAll("[data-note]").forEach((el) => {
-      el.setAttribute("aria-pressed", String(names.includes(el.dataset.note)));
+    markPicked();
+  }
+
+  function markPicked() {
+    noteBox.querySelectorAll("[data-note]").forEach((el) => {
+      el.setAttribute("aria-pressed", String(draft.notes[layer].includes(el.dataset.note)));
     });
+  }
+
+  // 목록에 없는 이름인지 (초성만 적은 것은 이름이 아니라 검색어로 본다)
+  const canAddAsIs = (query) => /[^ㄱ-ㅎㅏ-ㅣ\s]/.test(query) && !findNote(query);
+
+  // 검색어가 있으면 전체에서 찾고, 없으면 고른 종류의 재료만 보여준다
+  function drawNoteList() {
+    const query = searchInput.value.trim();
+    const groups = page.querySelector("#perfume-groups");
+    groups.hidden = Boolean(query);
+    groups.querySelectorAll("[data-group]").forEach((el) => {
+      el.setAttribute("aria-pressed", String(el.dataset.group === group));
+    });
+    const found = query
+      ? searchNotes(query)
+      : NOTE_GROUPS.find((g) => g.label === group).notes.map(([name]) => ({ name, matched: name }));
+    noteBox.innerHTML = `
+      <div class="perfume-note-grid">
+        ${found.map(({ name, matched }) => `
+          <button type="button" class="perfume-note" data-note="${name}">
+            <img src="${noteImage(name)}" alt="" loading="lazy" />
+            <span>${name}${matched === name ? "" : `<small>${matched}</small>`}</span>
+          </button>`).join("")}
+      </div>
+      ${canAddAsIs(query) ? `
+        <div class="perfume-custom">
+          <p class="text-sm text-muted">${found.length ? "찾는 향이 아니면 적은 이름 그대로 넣을 수 있어요." : "목록에는 없는 향이에요. 적은 이름 그대로 넣을 수 있어요."}</p>
+          <button type="button" id="btn-custom-note" class="btn btn-secondary btn-sm">“${escapeHtml(query)}” 넣기</button>
+        </div>` : ""}`;
+    markPicked();
+  }
+
+  function clearSearch() {
+    searchInput.value = "";
+    drawNoteList();
   }
 
   function toggleNote(name) {
@@ -273,13 +312,36 @@ export async function renderPerfumeFormView(container, { mode, id }) {
     drawBottles();
   }
 
-  function addCustomNote() {
-    const name = customInput.value.trim();
-    if (!name) return;
+  function addNote(name) {
     if (!draft.notes[layer].includes(name)) toggleNote(name);
-    if (draft.notes[layer].includes(name)) customInput.value = "";
+    if (draft.notes[layer].includes(name)) clearSearch();
   }
 
+  function fillFromPaste() {
+    const pasteInput = page.querySelector("#perfume-paste");
+    const { all, ...found } = parseNotes(pasteInput.value);
+    if (all) found[layer] = all;
+    const filled = NOTE_LAYERS.filter(({ key }) => found[key]);
+    if (!filled.length) {
+      pasteResult.textContent = "향 재료를 찾지 못했어요. Top, Middle, Base와 재료 이름이 있는 부분을 붙여넣어 주세요.";
+      return;
+    }
+    filled.forEach(({ key }) => { draft.notes[key] = found[key].slice(0, MAX_NOTES_PER_LAYER); });
+    if (!all) layer = filled[0].key;
+    const dropped = filled.reduce((sum, { key }) => sum + found[key].length - draft.notes[key].length, 0);
+    pasteResult.textContent = [
+      `${filled.map(({ key, label }) => `${label} ${draft.notes[key].length}개`).join(", ")}를 채웠어요.`,
+      all ? "단계 표시가 없어서 지금 고른 단계에 넣었어요." : "",
+      dropped ? `한 단계에 ${MAX_NOTES_PER_LAYER}개까지라 ${dropped}개는 뺐어요.` : ""
+    ].filter(Boolean).join(" ");
+    errorBox.textContent = "";
+    pasteInput.value = "";
+    page.querySelector(".perfume-paste").open = false;
+    drawNotes();
+    drawBottles();
+  }
+
+  drawNoteList();
   drawNotes();
   drawBottles();
 
@@ -288,10 +350,15 @@ export async function renderPerfumeFormView(container, { mode, id }) {
     draft.bottle = e.target.value;
     drawBottles();
   });
-  customInput.addEventListener("keydown", (e) => {
+  searchInput.addEventListener("input", drawNoteList);
+  searchInput.addEventListener("focus", () => searchInput.select()); // 이어서 다른 향을 바로 찾게
+  searchInput.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault(); // 엔터로 향수 전체가 저장되지 않게
-    if (!e.isComposing) addCustomNote();
+    const query = searchInput.value.trim();
+    if (e.isComposing) return;
+    const name = searchNotes(query)[0]?.name || (canAddAsIs(query) ? query : "");
+    if (name) addNote(name);
   });
 
   form.addEventListener("click", async (e) => {
@@ -307,8 +374,18 @@ export async function renderPerfumeFormView(container, { mode, id }) {
       toggleNote(pick.dataset.note || pick.dataset.unpick);
       return;
     }
+    const groupBtn = e.target.closest("[data-group]");
+    if (groupBtn) {
+      group = groupBtn.dataset.group;
+      drawNoteList();
+      return;
+    }
     if (e.target.closest("#btn-custom-note")) {
-      addCustomNote();
+      addNote(searchInput.value.trim());
+      return;
+    }
+    if (e.target.closest("#btn-paste-notes")) {
+      fillFromPaste();
       return;
     }
     const delBtn = e.target.closest("#btn-perfume-delete");

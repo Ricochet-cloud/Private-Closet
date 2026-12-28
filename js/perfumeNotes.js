@@ -1,41 +1,324 @@
 /**
  * perfumeNotes.js
- * 향 재료 목록: [이름, 그림 파일(images/scents/*.svg), 병 속 색]
- * 재료를 늘리려면 그림을 images/scents/에 넣고 여기에 한 줄 추가하면 된다.
+ * 향 재료 목록: [이름, 그림 파일(images/scents/*.svg), 병 속 색, 같은 재료를 부르는 다른 이름들]
+ * - 재료를 늘리려면 여기에 한 줄 추가하면 된다. 비슷한 재료끼리는 그림을 같이 써도 된다.
+ * - 이름은 저장된 향수가 그대로 쓰므로 바꾸지 말 것. 다른 표기는 네 번째 칸에 | 로 이어 적는다.
  */
 
 export const NOTE_GROUPS = [
-  { label: "시트러스·과일", notes: [
-    ["베르가못", "bergamot", "#D9B93B"], ["레몬", "lemon", "#EBD04A"], ["유자", "yuzu", "#E6C83A"],
-    ["오렌지", "orange", "#E08A2E"], ["자몽", "grapefruit", "#E8957A"], ["무화과", "fig", "#6F8F59"],
-    ["복숭아", "peach", "#EBAE8C"], ["배", "pear", "#C6C76A"], ["사과", "apple", "#C4574C"],
-    ["블랙커런트", "blackcurrant", "#5D3A69"]
+  { label: "시트러스", notes: [
+    ["베르가못", "bergamot", "#D9B93B", "bergamot|베르가모트|버가못"],
+    ["레몬", "lemon", "#EBD04A", "lemon"],
+    ["시트론", "lemon", "#D9CE5A", "citron|cedrat|세드라"],
+    ["오렌지", "orange", "#E08A2E", "orange|sweet orange|스위트 오렌지"],
+    ["비터 오렌지", "orange", "#D98436", "bitter orange|bigarade|비가라드"],
+    ["자몽", "grapefruit", "#E8957A", "grapefruit|그레이프프루트|그레이프후르츠|pamplemousse"],
+    ["만다린", "mandarin", "#EE9A3A", "mandarin|mandarin orange|만다린 오렌지|귤"],
+    ["탠저린", "mandarin", "#E8883A", "tangerine|clementine|클레멘타인"],
+    ["블러드 오렌지", "bloodorange", "#CF5A33", "blood orange|블러드오렌지"],
+    ["유자", "yuzu", "#E6C83A", "yuzu"],
+    ["라임", "lime", "#9DBB4A", "lime"],
+    ["금귤", "kumquat", "#F0A23C", "kumquat|낑깡"],
+    ["깔라만시", "kumquat", "#A9BE4E", "calamansi"],
+    ["시트러스", "citruses", "#E9C04A", "citrus|citruses|citrus fruits|시트러스 어코드|citrus accord"],
+    ["쁘띠그레인", "petitgrain", "#9DB06A", "petitgrain|petit grain|페티그레인|쁘띠그랑"],
+    ["레몬 버베나", "verbena", "#B7C76A", "verbena|lemon verbena|버베나|버베인"],
+    ["레몬그라스", "lemongrass", "#B9C46A", "lemongrass|lemon grass"],
+    ["시트로넬라", "lemongrass", "#C3CB74", "citronella"]
+  ] },
+  { label: "과일", notes: [
+    ["무화과", "fig", "#6F8F59", "fig|fig milk|피그"],
+    ["무화과 잎", "fig", "#7FA065", "fig leaf|fig tree"],
+    ["복숭아", "peach", "#EBAE8C", "peach|피치"],
+    ["천도복숭아", "peach", "#E08A6A", "nectarine"],
+    ["배", "pear", "#C6C76A", "pear|페어"],
+    ["사과", "apple", "#C4574C", "apple|red apple|애플|레드 애플"],
+    ["풋사과", "greenapple", "#A9C45A", "green apple|그린 애플|청사과"],
+    ["블랙커런트", "blackcurrant", "#5D3A69", "black currant|blackcurrant|cassis|카시스|블랙 커런트|까시스"],
+    ["체리", "cherry", "#A8283A", "cherry|black cherry|블랙 체리"],
+    ["자두", "plum", "#7A3F63", "plum|플럼|prune|프룬"],
+    ["살구", "apricot", "#EBA45C", "apricot|애프리콧|아프리콧"],
+    ["매실", "umeplum", "#B9C06A", "ume|green plum|매실꽃"],
+    ["딸기", "strawberry", "#D2483E", "strawberry|스트로베리"],
+    ["딸기꽃", "strawberry", "#E0A0A0", "strawberry blossom"],
+    ["라즈베리", "raspberry", "#C23B55", "raspberry|산딸기|라스베리"],
+    ["블랙베리", "blackberry", "#4A2F55", "blackberry|복분자"],
+    ["블루베리", "blueberry", "#4F5F94", "blueberry"],
+    ["베리", "berries", "#A33A5C", "berry|berries|red berries|레드 베리|red fruits|레드 프루트|커런트"],
+    ["크랜베리", "berries", "#A52A3E", "cranberry"],
+    ["레드커런트", "berries", "#C23A46", "red currant|redcurrant"],
+    ["포도", "grape", "#6B4378", "grape|그레이프"],
+    ["리치", "lychee", "#D9707A", "lychee|litchi|라이치|여지"],
+    ["석류", "pomegranate", "#B43B3E", "pomegranate|포머그래닛|파머그래닛"],
+    ["파인애플", "pineapple", "#E3B23C", "pineapple|ananas"],
+    ["망고", "mango", "#EFA53A", "mango"],
+    ["파파야", "mango", "#F0924A", "papaya"],
+    ["패션프루트", "passionfruit", "#8E4A6E", "passion fruit|passionfruit|패션 프루트|백향과"],
+    ["열대 과일", "tropical", "#F0B04A", "tropical fruits|tropical fruit|트로피컬"],
+    ["구아바", "tropical", "#E88F7A", "guava"],
+    ["바나나", "banana", "#EBCB55", "banana"],
+    ["멜론", "melon", "#B9CE8A", "melon|honeydew|cantaloupe|멜론 어코드"],
+    ["수박", "watermelon", "#D9565C", "watermelon|워터멜론"],
+    ["코코넛", "coconut", "#EFE6D6", "coconut|코코아넛"],
+    ["코코넛 밀크", "coconut", "#F3ECDF", "coconut milk"],
+    ["코코넛 워터", "coconutwater", "#DCE8E2", "coconut water|코코넛워터"],
+    ["오이", "cucumber", "#A8C68A", "cucumber|큐컴버"],
+    ["토마토 잎", "tomatoleaf", "#7B9A50", "tomato leaf|tomato leaves|tomato|토마토"],
+    ["루바브", "rhubarb", "#C9687A", "rhubarb|대황"]
   ] },
   { label: "꽃", notes: [
-    ["장미", "rose", "#B5485A"], ["작약", "peony", "#E7A9B0"], ["자스민", "jasmine", "#F1E7C4"],
-    ["오렌지꽃", "neroli", "#EFE0B8"], ["은방울꽃", "muguet", "#DCE5C8"], ["라벤더", "lavender", "#8E86B5"],
-    ["아이리스", "iris", "#8F83BD"], ["바이올렛", "violet", "#7C5FA0"]
+    ["장미", "rose", "#B5485A", "rose|로즈|rose absolute"],
+    ["다마스크 로즈", "rose", "#C25A72", "damask rose|rose damascena|turkish rose|터키쉬 로즈|bulgarian rose|불가리안 로즈"],
+    ["작약", "peony", "#E7A9B0", "peony|피오니|모란"],
+    ["자스민", "jasmine", "#F1E7C4", "jasmine|jasmin|재스민|white jasmine|화이트 자스민"],
+    ["자스민 삼박", "jasmine", "#F3EAD0", "jasmine sambac|sambac|삼박"],
+    ["네롤리", "neroliflower", "#E9DDA8", "neroli|네로리"],
+    ["오렌지꽃", "neroli", "#EFE0B8", "orange blossom|orange flower|오렌지 블로섬|오렌지 블라썸|오렌지블라썸|오렌지 플라워"],
+    ["은방울꽃", "muguet", "#DCE5C8", "lily of the valley|muguet|뮤게|릴리 오브 더 밸리"],
+    ["튜베로즈", "tuberose", "#F0E4D0", "tuberose|월하향"],
+    ["가드니아", "gardenia", "#F3EEDB", "gardenia|치자|치자꽃"],
+    ["목련", "magnolia", "#EAD3D3", "magnolia|매그놀리아|마그놀리아"],
+    ["일랑일랑", "ylang", "#E5C65A", "ylang|ylang ylang|ylang-ylang|일랑"],
+    ["라벤더", "lavender", "#8E86B5", "lavender|라반딘|lavandin"],
+    ["아이리스", "iris", "#8F83BD", "iris|orris|orris root|오리스|붓꽃|iris root|오리스 루트"],
+    ["바이올렛", "violet", "#7C5FA0", "violet|제비꽃"],
+    ["헬리오트로프", "heliotrope", "#8A78B0", "heliotrope|heliotropin|헬리오트로핀|헬리오트로브"],
+    ["라일락", "lilac", "#B49CC8", "lilac"],
+    ["벚꽃", "cherryblossom", "#F0C4CC", "cherry blossom|sakura|체리 블로섬|체리 블라썸|사쿠라"],
+    ["프리지아", "freesia", "#EBD98C", "freesia|프리지어|후리지아"],
+    ["미모사", "mimosa", "#EBCB4A", "mimosa"],
+    ["아카시아", "mimosa", "#F1E3A0", "acacia|아까시"],
+    ["오스만투스", "osmanthus", "#E9A94E", "osmanthus|금목서|계화|목서"],
+    ["백합", "lily", "#F1EDE0", "lily|white lily|릴리|화이트 릴리|사자나미"],
+    ["카사블랑카", "lily", "#F6F1E6", "casablanca|casablanca lily"],
+    ["제라늄", "geranium", "#CC6A80", "geranium|제라니움|pelargonium"],
+    ["카네이션", "carnation", "#D66A74", "carnation|dianthus|패랭이"],
+    ["연꽃", "lotus", "#EBC2CC", "lotus|로터스"],
+    ["#D9C4DC", "lotus", "water lily", "waterlily|워터릴리"],
+    ["난초", "orchid", "#C79AC4", "orchid|오키드"],
+    ["바닐라 오키드", "orchid", "#E3C9D6", "vanilla orchid"],
+    ["프랜지파니", "frangipani", "#F3DFA6", "frangipani|plumeria|플루메리아|프랑지파니"],
+    ["티아레", "tiare", "#F3EDDA", "tiare|tiare flower|타히티안 티아레|monoi|모노이"],
+    ["히비스커스", "hibiscus", "#CF4F5E", "hibiscus|무궁화"],
+    ["카모마일", "chamomile", "#EDE2B0", "chamomile|캐모마일"],
+    ["데이지", "chamomile", "#F3EBC4", "daisy"],
+    ["국화", "chrysanthemum", "#E5B84A", "chrysanthemum"],
+    ["메리골드", "chrysanthemum", "#E09A2E", "marigold|금잔화|tagetes|타게테스"],
+    ["양귀비", "poppy", "#CE4A3C", "poppy|포피"],
+    ["등나무꽃", "wisteria", "#A99CD0", "wisteria|위스테리아"],
+    ["히아신스", "wisteria", "#9A8FC8", "hyacinth"],
+    ["시클라멘", "cyclamen", "#D980A4", "cyclamen|사이클라멘"],
+    ["수선화", "narcissus", "#EEDD80", "narcissus|daffodil|나르시스|나르시서스"],
+    ["허니서클", "honeysuckle", "#F1D9A0", "honeysuckle|인동|인동초"],
+    ["린덴", "honeysuckle", "#DDD08E", "linden|linden blossom|보리수꽃|티율"],
+    ["다바나", "davana", "#C9A24A", "davana"],
+    ["이모르텔", "davana", "#D9B04A", "immortelle|helichrysum|헬리크리섬"],
+    ["흰 꽃", "whiteflowers", "#F3EEE0", "white flowers|white floral|화이트 플로럴|화이트플로럴|white flower"],
+    ["에델바이스", "whiteflowers", "#EEF0EA", "edelweiss"],
+    ["플로럴", "whiteflowers", "#EBCFD0", "floral|flowers|flower|꽃|플로럴 노트"]
   ] },
   { label: "허브·풀", notes: [
-    ["민트", "mint", "#A9CDB4"], ["바질", "basil", "#6E9A52"], ["세이지", "sage", "#A3B09B"],
-    ["유칼립투스", "eucalyptus", "#8FB0A6"], ["녹차", "tea", "#9BAA6E"], ["풀잎", "grass", "#7B9460"]
+    ["민트", "mint", "#A9CDB4", "mint"],
+    ["페퍼민트", "mint", "#9CD0C0", "peppermint"],
+    ["스피어민트", "mint", "#8FC09A", "spearmint"],
+    ["바질", "basil", "#6E9A52", "basil"],
+    ["세이지", "sage", "#A3B09B", "sage"],
+    ["클라리 세이지", "sage", "#B0A8B8", "clary sage|클라리세이지"],
+    ["로즈마리", "rosemary", "#6F8A78", "rosemary|로즈메리"],
+    ["타임", "thyme", "#8A9A68", "thyme"],
+    ["오레가노", "thyme", "#7E9060", "oregano|marjoram|마조람"],
+    ["유칼립투스", "eucalyptus", "#8FB0A6", "eucalyptus"],
+    ["캠퍼", "eucalyptus", "#B4CFCB", "camphor|장뇌"],
+    ["쑥", "wormwood", "#93A184", "wormwood|artemisia|mugwort|아르테미시아"],
+    ["압생트", "wormwood", "#A3BC7A", "absinthe|absinth"],
+    ["월계수", "bay", "#6E8A54", "bay|bay leaf|laurel|로렐|베이 리프|베이"],
+    ["녹차", "tea", "#9BAA6E", "green tea|그린티|그린 티"],
+    ["백차", "tea", "#D3D3A6", "white tea|화이트 티"],
+    ["말차", "tea", "#8DA653", "matcha"],
+    ["마테", "mate", "#7C8A4C", "mate|mate tea|maté"],
+    ["건초", "mate", "#C0A85C", "hay|헤이"],
+    ["풀잎", "grass", "#7B9460", "grass|green|green notes|그린 노트|그린|cut grass|leaves|green leaves|그린 어코드|잔디"],
+    ["바이올렛 잎", "violetleaf", "#6F9470", "violet leaf|violet leaves|바이올렛 리프"],
+    ["아이비", "violetleaf", "#527A56", "ivy"],
+    ["갈바넘", "galbanum", "#7FA05C", "galbanum|갈바늄"],
+    ["대나무", "bamboo", "#8FAE62", "bamboo|밤부"],
+    ["고사리", "fern", "#6A8A56", "fern|fougere|푸제르|푸제어"],
+    ["대마", "cannabis", "#6E8A4C", "cannabis|hemp|marijuana|카나비스"],
+    ["당근씨", "carrot", "#D9833E", "carrot|carrot seed|캐롯|carrot seeds"]
   ] },
   { label: "향신료", notes: [
-    ["핑크페퍼", "pinkpepper", "#E2A196"], ["블랙페퍼", "blackpepper", "#574D43"], ["시나몬", "cinnamon", "#B5622E"],
-    ["카다멈", "cardamom", "#A9B878"], ["생강", "ginger", "#D6AE74"]
+    ["핑크페퍼", "pinkpepper", "#E2A196", "pink pepper|핑크 페퍼|pink peppercorn"],
+    ["블랙페퍼", "blackpepper", "#574D43", "black pepper|pepper|블랙 페퍼|후추|페퍼"],
+    ["시나몬", "cinnamon", "#B5622E", "cinnamon|계피"],
+    ["카다멈", "cardamom", "#A9B878", "cardamom|카르다몸|카다몸|카더몬"],
+    ["생강", "ginger", "#D6AE74", "ginger|진저"],
+    ["정향", "clove", "#6E4630", "clove|cloves|클로브|eugenol"],
+    ["넛맥", "nutmeg", "#9A6B45", "nutmeg|육두구|mace|메이스"],
+    ["사프란", "saffron", "#C8502E", "saffron|샤프란"],
+    ["스타아니스", "staranise", "#8A4A26", "star anise|팔각"],
+    ["펜넬", "staranise", "#A5B27A", "fennel|회향"],
+    ["감초", "staranise", "#5A3A2A", "liquorice|licorice|리코리스"],
+    ["아니스", "staranise", "#A38A5A", "anise|aniseed"],
+    ["고수씨", "coriander", "#C2A15E", "coriander|코리앤더|고수|coriander seed"],
+    ["캐러웨이", "coriander", "#8A6A40", "caraway"],
+    ["커민", "coriander", "#A07A3E", "cumin|쿠민"],
+    ["올스파이스", "allspice", "#7A4E34", "allspice|pimento|피멘토"],
+    ["향신료", "allspice", "#9A5A36", "spices|spice|spicy notes|스파이스|스파이시"],
+    ["산초", "sichuanpepper", "#A8443C", "sichuan pepper|szechuan pepper|timur|티무르|timut pepper|쓰촨 페퍼|사천 페퍼"],
+    ["고추", "chili", "#C23A2C", "chili|chilli|red pepper|칠리"],
+    ["파프리카", "chili", "#CC4A34", "paprika"],
+    ["심황", "turmeric", "#D9A22E", "turmeric|강황|터메릭"],
+    ["인삼", "turmeric", "#D9BE8E", "ginseng"]
   ] },
   { label: "나무·흙", notes: [
-    ["샌달우드", "sandalwood", "#8A5A3C"], ["시더우드", "cedarwood", "#B48A62"], ["소나무", "pine", "#2F5540"],
-    ["주니퍼", "juniper", "#51688A"], ["베티버", "vetiver", "#6E5C38"], ["파출리", "patchouli", "#6E6A3C"],
-    ["오크모스", "moss", "#8A8C52"], ["우드(침향)", "oud", "#4A3226"]
+    ["샌달우드", "sandalwood", "#8A5A3C", "sandalwood|sandal|백단|샌들우드|santal|상탈|백단향|샌달"],
+    ["시더우드", "cedarwood", "#B48A62", "cedarwood|cedar|cedar wood|시더|시다우드|삼나무|virginia cedar|atlas cedar|버지니아 시더"],
+    ["베티버", "vetiver", "#6E5C38", "vetiver|vetyver|베티베르|베티버트"],
+    ["파출리", "patchouli", "#6E6A3C", "patchouli|패출리|패츌리|파촐리"],
+    ["오크모스", "moss", "#8A8C52", "oakmoss|oak moss|moss|이끼|모스"],
+    ["트리모스", "moss", "#7A8A5A", "tree moss|treemoss"],
+    ["우드(침향)", "oud", "#4A3226", "oud|agarwood|oud wood|아가우드|oudh|침향|aoud|오우드"],
+    ["소나무", "pine", "#2F5540", "pine|파인|pine needles|솔잎"],
+    ["가문비나무", "pine", "#48705E", "spruce|스프루스"],
+    ["전나무", "pine", "#3E6A50", "fir|balsam fir|fir balsam|퍼 발삼|douglas fir"],
+    ["주니퍼", "juniper", "#51688A", "juniper|juniper berry|juniper berries|주니퍼 베리|주니퍼베리|노간주"],
+    ["사이프러스", "cypress", "#4C6E56", "cypress|측백나무|편백잎"],
+    ["히노끼", "hinoki", "#C79A6B", "hinoki|편백|편백나무|히노키"],
+    ["자작나무", "birch", "#C9BFAE", "birch|버치|birch tar|버치 타르"],
+    ["로즈우드", "rosewood", "#A5573F", "rosewood|bois de rose|장미목|자단"],
+    ["과이악우드", "guaiac", "#7A5A44", "guaiac|guaiac wood|gaiac|gaiac wood|가이악우드|과이악|gaïac wood"],
+    ["스모키 우드", "guaiac", "#5A4438", "burnt wood|탄 나무"],
+    ["떡갈나무", "oak", "#9A7048", "oak|oakwood|오크|참나무|oak wood"],
+    ["흑단", "ebony", "#3E302A", "ebony|에보니"],
+    ["티크", "ebony", "#94683E", "teak|teakwood"],
+    ["마호가니", "ebony", "#7A3A2A", "mahogany"],
+    ["캐시메란", "cashmeran", "#B79C86", "cashmeran|cashmere wood|캐시미어 우드|캐시메르"],
+    ["캐시미어", "cashmeran", "#D3BFA8", "cashmere"],
+    ["우디 노트", "woods", "#A07850", "woody|woods|wood|우디|나무|woody notes"],
+    ["화이트 우드", "woods", "#D3C3A8", "white woods|white wood|blonde woods|blonde wood|블론드 우드"],
+    ["아미리스", "woods", "#C0A27A", "amyris"],
+    ["유목", "driftwood", "#A79A88", "driftwood|드리프트우드"],
+    ["나감모타", "cypriol", "#5F4A34", "cypriol|nagarmotha|시프리올"],
+    ["파피루스", "cypriol", "#B0A068", "papyrus"],
+    ["흙", "earth", "#6B4C36", "earth|soil|earthy notes|어시|wet earth|흙내음"],
+    ["트러플", "earth", "#4A382C", "truffle|송로버섯"],
+    ["버섯", "mushroom", "#C2A488", "mushroom|머쉬룸|머시룸"]
   ] },
-  { label: "따뜻하고 포근한", notes: [
-    ["앰버", "amber", "#D99B3A"], ["바닐라", "vanilla", "#EBD9A8"], ["통카빈", "tonka", "#5B3F31"],
-    ["머스크", "musk", "#CDB99C"], ["꿀", "honey", "#E2AA3E"], ["커피", "coffee", "#5B3A28"],
-    ["타바코", "tobacco", "#9A7240"], ["가죽", "leather", "#8C5A38"], ["인센스", "incense", "#8E887D"]
+  { label: "수지·앰버", notes: [
+    ["앰버", "amber", "#D99B3A", "amber|엠버|amber accord|앰버 어코드|호박|golden amber"],
+    ["올리바넘", "olibanum", "#E3CB94", "olibanum|frankincense|유향|프랑킨센스|올리바눔|올리바늄"],
+    ["미르", "myrrh", "#9A4E2C", "myrrh|몰약|머르|미르라|머르라"],
+    ["라다넘", "labdanum", "#7A4A2A", "labdanum|cistus|랍다넘|시스투스|랍다눔|cistus labdanum|라브다넘|rockrose"],
+    ["벤조인", "benzoin", "#C98F55", "benzoin|안식향|벤조인 레진|siam benzoin"],
+    ["인센스", "incense", "#8E887D", "incense|인센스 스모크"],
+    ["톨루 발삼", "tolu", "#A8683A", "tolu|tolu balsam"],
+    ["스티락스", "tolu", "#8A5A3A", "styrax|storax|때죽나무"],
+    ["발삼", "tolu", "#94552E", "balsam|balsamic notes|발사믹"],
+    ["페루 발삼", "tolu", "#7E4428", "peru balsam|balsam of peru"],
+    ["엘레미", "elemi", "#DCCB8E", "elemi"],
+    ["매스틱", "elemi", "#CFD3A6", "mastic|lentisque|렌티스크"],
+    ["코팔", "elemi", "#E0C070", "copal"],
+    ["오포포낙스", "opoponax", "#B0763E", "opoponax|opopanax|sweet myrrh|스위트 미르"],
+    ["암브록산", "ambroxan", "#C9C2B4", "ambroxan|ambrox|앰브록산"],
+    ["암브레트", "ambroxan", "#D3C4A6", "ambrette|앰브레트"],
+    ["앰버그리스", "ambroxan", "#B4AEA4", "ambergris|용연향|그레이 앰버|grey amber"],
+    ["앰버우드", "amberwood", "#B97F42", "amberwood|amber wood|앰버 우드|ambery woods"],
+    ["레진", "resin", "#B5793A", "resin|resins|송진|수지|resinous notes"]
+  ] },
+  { label: "달콤한", notes: [
+    ["바닐라", "vanilla", "#EBD9A8", "vanilla|vanilla bean|바닐라 빈|바닐라빈|madagascar vanilla|bourbon vanilla|버번 바닐라|vanillin|바닐린"],
+    ["통카빈", "tonka", "#5B3F31", "tonka|tonka bean|통카|통카 빈|tonka beans|coumarin|쿠마린"],
+    ["아몬드", "almond", "#D3A878", "almond|almond milk|아몬드 밀크"],
+    ["마지팬", "almond", "#E3C79A", "marzipan"],
+    ["비터 아몬드", "almond", "#B5764A", "bitter almond"],
+    ["꿀", "honey", "#E2AA3E", "honey|허니"],
+    ["비즈왁스", "honey", "#D9A654", "beeswax|밀랍"],
+    ["카라멜", "caramel", "#C07A34", "caramel|캐러멜|dulce de leche|burnt sugar"],
+    ["토피", "caramel", "#A8622E", "toffee"],
+    ["초콜릿", "chocolate", "#4E3024", "chocolate|cocoa|cacao|카카오|코코아|dark chocolate|초코"],
+    ["프랄린", "praline", "#B07A48", "praline|프랄린느"],
+    ["구르망", "praline", "#C4935E", "gourmand|구어망드"],
+    ["설탕", "sugar", "#F0E9DC", "sugar|슈가|candied|candy|캔디|cane sugar"],
+    ["흑설탕", "sugar", "#94602E", "brown sugar"],
+    ["솜사탕", "sugar", "#F0C8D3", "cotton candy"],
+    ["메이플 시럽", "maple", "#B0662A", "maple|maple syrup|메이플|시럽"],
+    ["우유", "milk", "#F3EEE2", "milk|밀크|warm milk"],
+    ["락토닉", "milk", "#EFE6D6", "lactonic|milky notes|밀키"],
+    ["크림", "cream", "#F1E5CB", "cream|whipped cream|생크림|creamy notes|크리미"],
+    ["커스터드", "cream", "#EBCE74", "custard"],
+    ["버터", "cream", "#EED98E", "butter"],
+    ["쌀", "rice", "#EEE8DA", "rice|basmati|바스마티|라이스|steamed rice"],
+    ["밀", "rice", "#D9B874", "wheat|곡물"],
+    ["귀리", "rice", "#D9C6A0", "oat|oats|오트"],
+    ["빵", "bread", "#D3A264", "bread|brioche|브리오슈"],
+    ["케이크", "bread", "#EBCB9A", "cake"],
+    ["비스킷", "bread", "#C98E4E", "biscuit|쿠키|cookie"],
+    ["헤이즐넛", "hazelnut", "#A8743E", "hazelnut|헤이즐넛 크림"],
+    ["호두", "hazelnut", "#9A7448", "walnut"],
+    ["밤", "hazelnut", "#7A4A2E", "chestnut|체스트넛"],
+    ["피스타치오", "pistachio", "#B4C07A", "pistachio"],
+    ["참깨", "sesame", "#D9C49A", "sesame|깨|세서미|견과"],
+    ["땅콩", "sesame", "#C99E62", "peanut"],
+    ["커피", "coffee", "#5B3A28", "coffee|에스프레소|espresso|coffee bean|커피빈|모카"]
+  ] },
+  { label: "술·차", notes: [
+    ["홍차", "blacktea", "#A8582E", "black tea|ceylon tea"],
+    ["차", "blacktea", "#B08A4E", "tea|티"],
+    ["루이보스", "blacktea", "#B04A2A", "rooibos"],
+    ["랍상소우총", "blacktea", "#6E4530", "lapsang souchong|smoky tea|훈연차"],
+    ["우롱차", "blacktea", "#A98448", "oolong|oolong tea|우롱"],
+    ["얼그레이", "blacktea", "#B9713A", "earl grey|earl grey tea"],
+    ["위스키", "whiskey", "#C07A2E", "whiskey|whisky|스카치|scotch"],
+    ["버번", "whiskey", "#B0662A", "bourbon|bourbon whiskey"],
+    ["럼", "rum", "#A65F2A", "rum|jamaican rum"],
+    ["리큐어", "rum", "#94502A", "liquor|liqueur"],
+    ["아마레토", "rum", "#B5723A", "amaretto"],
+    ["코냑", "cognac", "#B5682C", "cognac|꼬냑|brandy|브랜디"],
+    ["와인", "wine", "#74233A", "wine|red wine|레드 와인"],
+    ["샴페인", "champagne", "#EAD08E", "champagne|prosecco|프로세코|sparkling wine|스파클링 와인"],
+    ["진", "gin", "#D5E2DE", "gin|진토닉|gin tonic"],
+    ["모히토", "gin", "#BFD9A6", "mojito"],
+    ["테킬라", "gin", "#E3D6A0", "tequila"],
+    ["사케", "gin", "#EDEBDC", "sake"],
+    ["보드카", "gin", "#E3ECEC", "vodka"],
+    ["콜라", "cola", "#5E3222", "cola|coke"]
+  ] },
+  { label: "머스크·가죽", notes: [
+    ["머스크", "musk", "#CDB99C", "musk|사향|머스크 어코드|musks|skin musk|스킨 머스크"],
+    ["화이트 머스크", "musk", "#E9E0D2", "white musk|white musks|화이트머스크"],
+    ["가죽", "leather", "#8C5A38", "leather|레더|cuir|leather accord|가죽 어코드"],
+    ["카스토레움", "leather", "#5E3E2A", "castoreum"],
+    ["스웨이드", "suede", "#B99272", "suede|스웨이드 가죽"],
+    ["타바코", "tobacco", "#9A7240", "tobacco|담배|담뱃잎|토바코|tobacco leaf|tobacco leaves|타바코 리프"],
+    ["살냄새", "skin", "#E5C4A8", "skin|스킨|skin accord|살결|살내음|warm skin"],
+    ["파우더", "powderpuff", "#EBD8D3", "powder|powdery|파우더리|powdery notes|분내|베이비 파우더"],
+    ["립스틱", "powderpuff", "#C9525E", "lipstick|makeup"],
+    ["시벳", "civet", "#7E6248", "civet|시벳 어코드"],
+    ["애니멀릭", "civet", "#6A4E3C", "animalic|animal notes"]
   ] },
   { label: "물·공기", notes: [
-    ["바다 소금", "salt", "#BFD8E0"], ["코튼", "cotton", "#EFEBE0"], ["비누·알데하이드", "aldehyde", "#DDE3E8"]
+    ["물", "water", "#B9D9E0", "water|watery|워터리|watery notes|water notes|워터 노트|물내음|워터"],
+    ["아쿠아틱", "water", "#9CCBD8", "aquatic|aqua|아쿠아"],
+    ["바다 소금", "salt", "#BFD8E0", "sea salt|salt|씨솔트|솔트|소금|씨 솔트"],
+    ["바다", "salt", "#8FBCCB", "sea|ocean|오션|sea notes|sea water|marine|마린|마린 노트|marine notes|calone|칼론"],
+    ["해초", "seaweed", "#5E7F6A", "seaweed|algae|씨위드"],
+    ["비", "rain", "#A9BCC8", "rain|petrichor|페트리코|비 냄새|빗물|rain accord"],
+    ["공기", "ozone", "#D3E4EA", "ozone|ozonic|오존|air|에어|fresh air|ozonic notes|맑은 공기"],
+    ["클린", "ozone", "#E3EDEE", "clean|fresh|프레시"],
+    ["코튼", "cotton", "#EFEBE0", "cotton|면|cotton flower|코튼 플라워|laundry|빨래"],
+    ["리넨", "cotton", "#E9E3D0", "linen|린넨"],
+    ["비누·알데하이드", "aldehyde", "#DDE3E8", "aldehyde|aldehydes|알데하이드|알데히드"],
+    ["비누", "aldehyde", "#EAE6EC", "soap|soapy|솝"],
+    ["돌·미네랄", "mineral", "#A9ABA6", "mineral|minerals|stone|flint|미네랄|돌|부싯돌|mineral notes|mineral accord"],
+    ["금속", "metal", "#A9B0B8", "metal|metallic|메탈|메탈릭"],
+    ["화약", "metal", "#6E6A66", "gunpowder"],
+    ["눈·얼음", "ice", "#DCEBF0", "snow|ice|아이스|얼음|눈|frozen notes|icy"],
+    ["연기", "smoke", "#7D7A76", "smoke|smoky|스모키|스모크|fire|bonfire|모닥불|smoky notes"],
+    ["숯", "smoke", "#4A4642", "charcoal|ash|재"],
+    ["종이·잉크", "ink", "#4A5068", "ink|잉크|papyrus paper|만년필"],
+    ["종이", "ink", "#EDE3CC", "paper|책|books|rice paper"],
+    ["햇살", "sun", "#F0C95C", "sun|solar|솔라|solar notes|솔라 노트|선샤인|sunshine"],
+    ["모래", "sun", "#E3CB9A", "sand"]
   ] }
 ];
 
@@ -46,18 +329,37 @@ export const NOTE_LAYERS = [
   { key: "base", label: "남는 향", hint: "마지막까지 남는 향" }
 ];
 
-export const MAX_NOTES_PER_LAYER = 5;
+export const MAX_NOTES_PER_LAYER = 12;
 
-const NOTE_MAP = new Map(NOTE_GROUPS.flatMap((g) => g.notes).map(([name, file, color]) => [name, { file, color }]));
-const CUSTOM_COLOR = "#CFC3AC"; // 목록에 없어서 직접 적은 재료
+const CUSTOM_NOTE = { file: "custom", color: "#CFC3AC" }; // 비슷한 재료도 없는 직접 적은 재료
 
-export const isKnownNote = (name) => NOTE_MAP.has(name);
-export const noteImage = (name) => `images/scents/${NOTE_MAP.get(name)?.file || "custom"}.svg`;
+/** 비교용으로 다듬은 이름: 대소문자·띄어쓰기·기호·악센트 차이를 없앤다 */
+export const plainName = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[\s\-·.'’()]/g, "");
 
-/** 향 단계마다 색 하나: 그 단계에서 맨 앞에 고른 재료의 색. 비어 있는 단계는 건너뛴다. */
+export const ALL_NOTES = NOTE_GROUPS.flatMap((g) => g.notes).map(([name, file, color, aliases]) => ({
+  name, file, color, names: [name, ...aliases.split("|").filter(Boolean)]
+}));
+const NOTE_BY_NAME = new Map(ALL_NOTES.flatMap((note) => note.names.map((n) => [plainName(n), note])));
+
+/** 한글·영어 이름이나 별명이 정확히 맞는 재료 */
+export const findNote = (name) => NOTE_BY_NAME.get(plainName(name));
+
+/** 목록에 없으면 뒤쪽 낱말로 비슷한 재료의 그림과 색을 빌린다. 예: 시칠리안 레몬 → 레몬 */
+function noteLook(name) {
+  const words = name.trim().split(/\s+/);
+  for (let i = 0; i < words.length; i++) {
+    const note = findNote(words.slice(i).join(" "));
+    if (note) return note;
+  }
+  return CUSTOM_NOTE;
+}
+
+export const noteImage = (name) => `images/scents/${noteLook(name).file}.svg`;
+
+/** 향 단계마다 색 하나: 그 단계에서 맨 앞에 고른 재료의 색(색을 아는 재료 우선). 비어 있는 단계는 건너뛴다. */
 export function layerColors(notes) {
   return NOTE_LAYERS
     .map(({ key }) => notes[key] || [])
     .filter((names) => names.length)
-    .map((names) => NOTE_MAP.get(names.find(isKnownNote))?.color || CUSTOM_COLOR);
+    .map((names) => (names.map(noteLook).find((look) => look !== CUSTOM_NOTE) || CUSTOM_NOTE).color);
 }
