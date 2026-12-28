@@ -93,21 +93,21 @@ export async function renderPerfumeView(container) {
     const layers = NOTE_LAYERS.filter(({ key }) => current.notes[key].length);
     const colors = layerColors(current.notes);
     detail.innerHTML = `
-      ${current.brand ? `<p class="perfume-brand">${escapeHtml(current.brand)}</p>` : ""}
-      <h2 class="perfume-name">${escapeHtml(current.name)}</h2>
-      ${current.memo ? `<p class="perfume-memo">${escapeHtml(current.memo)}</p>` : ""}
-      <div class="perfume-anatomy">
+      <div class="perfume-head">
         <div class="perfume-big">${bottle(current)}</div>
-        <div class="perfume-layers">
-          ${layers.length ? layers.map(({ key, label }, i) => `
-            <div class="perfume-layer">
-              <h3><span class="perfume-dot" style="background:${colors[i]}"></span>${label}</h3>
-              <ul>${current.notes[key].map((name) => `
-                <li><img src="${noteImage(name)}" alt="" loading="lazy" /><span>${escapeHtml(name)}</span></li>`).join("")}</ul>
-            </div>`).join("") : `<p class="text-sm text-muted">아직 고른 향이 없어요. 향을 고르면 병에 색이 채워져요.</p>`}
+        <div class="perfume-title">
+          ${current.brand ? `<p class="perfume-brand">${escapeHtml(current.brand)}</p>` : ""}
+          <h2 class="perfume-name">${escapeHtml(current.name)}</h2>
+          ${current.memo ? `<p class="perfume-memo">${escapeHtml(current.memo)}</p>` : ""}
+          <a href="#/perfume/${encodeURIComponent(current.id)}/edit" class="perfume-edit">수정</a>
         </div>
       </div>
-      <a href="#/perfume/${encodeURIComponent(current.id)}/edit" class="btn btn-secondary btn-sm perfume-edit">수정</a>`;
+      ${layers.length ? layers.map(({ key, label }, i) => `
+        <div class="perfume-layer">
+          <h3><span class="perfume-dot" style="background:${colors[i]}"></span>${label}</h3>
+          <ul>${current.notes[key].map((name) => `
+            <li><img src="${noteImage(name)}" alt="" loading="lazy" /><span>${escapeHtml(name)}</span></li>`).join("")}</ul>
+        </div>`).join("") : `<p class="text-sm text-muted mt-3">아직 고른 향이 없어요. 향을 고르면 병에 색이 채워져요.</p>`}`;
     body.querySelectorAll("button.shelf-item").forEach((el) => {
       el.setAttribute("aria-pressed", String(el.dataset.id === current.id));
     });
