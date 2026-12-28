@@ -13,7 +13,7 @@ function starburst(cx, cy, r1, r2, count) {
   }).join("");
 }
 
-// 병 모양 선택지. y 좌표는 바닥(262) 기준, body = 유리 바깥선
+// 병 모양 선택지. y 좌표는 바닥(262) 기준, body = 병 바깥선
 const SHAPES = {
   heritage: {
     label: "각진 병", liquidTop: 122, cap: "ball",
@@ -75,6 +75,11 @@ const SHAPES = {
     round: true, label: "펌프 병", liquidTop: 158, cap: "pump",
     body: "M88 128H112C146 134 160 160 160 192C160 236 134 262 100 262C66 262 40 236 40 192C40 160 54 134 88 128Z",
     etch: "M92 134C58 160 52 216 80 256M108 134C142 160 148 216 120 256M100 134V258", half: 60
+  },
+  // 속이 안 보이는 검은 통(opaque)이라 향 색이 드러나지 않는다
+  bodyspray: {
+    label: "바디스프레이", opaque: true, cap: "trigger",
+    body: "M80 98H120C142 101 150 112 150 130V252Q150 262 140 262H60Q50 262 50 252V130C50 112 58 101 80 98Z", half: 50
   }
 };
 
@@ -128,11 +133,62 @@ function capSvg(type, y, u) {
       <path d="M144 ${t - 34}Q164 ${t - 44} 184 ${t - 34}M142 ${t - 28}H186M144 ${t - 22}Q164 ${t - 12} 184 ${t - 22}M152 ${t - 42}Q146 ${t - 28} 152 ${t - 14}M164 ${t - 45}V${t - 11}M176 ${t - 42}Q182 ${t - 28} 176 ${t - 14}" fill="none" stroke="#C9A66B" stroke-opacity=".6"/>
       <ellipse cx="157" cy="${t - 35}" rx="7" ry="4" fill="#fff" fill-opacity=".38" transform="rotate(-20 157 ${t - 35})"/>`;
   }
+  if (type === "trigger") {
+    return `<path d="M82 ${y + 2}V${y - 14}Q82 ${y - 17} 85 ${y - 17}H115Q118 ${y - 17} 118 ${y - 14}V${y + 2}Z" fill="url(#${u}p)" stroke="var(--bottle-line)" stroke-width=".8"/>
+      <path d="M88 ${y - 14}V${y - 1}M94 ${y - 14}V${y - 1}M100 ${y - 14}V${y - 1}M106 ${y - 14}V${y - 1}M112 ${y - 14}V${y - 1}" stroke="#fff" stroke-opacity=".2" stroke-width="1.6"/>
+      <path d="M76 ${y - 36}C74 ${y - 22} 66 ${y - 14} 58 ${y - 5}L64 ${y - 2}C75 ${y - 9} 84 ${y - 20} 86 ${y - 36}Z" fill="#26262B" stroke="var(--bottle-line)" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M90 ${y - 17}V${y - 34}H62V${y - 54}H108Q130 ${y - 54} 134 ${y - 36}Q124 ${y - 38} 114 ${y - 30}L110 ${y - 17}Z" fill="url(#${u}h)" stroke="var(--bottle-line)" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M50 ${y - 52}H62V${y - 36}H50Z" fill="#33333A" stroke="var(--bottle-line)" stroke-width=".8"/>
+      <path d="M68 ${y - 49}H106Q118 ${y - 49} 124 ${y - 43}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
   const wood = type === "wood";
   return `${collar}<path d="M72 ${t}V${t - 38}Q72 ${t - 42} 76 ${t - 42}H124Q128 ${t - 42} 128 ${t - 38}V${t}Z" fill="url(#${u}${wood ? "w" : "n"})" stroke="var(--bottle-line)" stroke-width=".8"/>
     ${wood
       ? `<path d="M78 ${t - 41}Q84 ${t - 20} 79 ${t}M90 ${t - 41}Q86 ${t - 18} 91 ${t}M101 ${t - 41}Q108 ${t - 22} 102 ${t}M113 ${t - 41}Q109 ${t - 20} 115 ${t}M122 ${t - 41}V${t}" fill="none" stroke="#4A2E1A" stroke-opacity=".4"/>`
       : `<path d="M72 ${t - 6}H128" stroke="#C9A66B" stroke-width="1.6"/><path d="M80 ${t - 36}V${t - 11}" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>`}`;
+}
+
+// 유리병: 속의 향 색이 다 비치고 유리 두께와 빛이 겹친다
+function glassBody(s, u, liquid) {
+  const top = s.liquidTop;
+  return `<path d="${s.body}" fill="var(--bottle-glass)"/>
+    <g clip-path="url(#${u}o)">
+      <rect y="${top}" width="200" height="${262 - top}" fill="url(#${u}t)"/>
+    </g>
+    <path d="${s.body}" fill="url(#${u}g)"/>
+    <g clip-path="url(#${u}i)">
+      ${liquid}
+      <rect x="${100 - s.half}" y="${top - 30}" width="${s.half * 2}" height="180" fill="url(#${u}s)"/>
+      <ellipse cx="100" cy="${top}" rx="${s.half}" ry="5" fill="#fff" fill-opacity=".5"/>
+      <ellipse cx="112" cy="252" rx="${s.half * 0.7}" ry="13" fill="#fff" fill-opacity=".24"/>
+    </g>
+    <g clip-path="url(#${u}o)" fill="none" stroke="#fff">
+      ${s.facets ? `<path d="${s.facets}" fill="#fff" fill-opacity=".07" stroke-opacity=".5"/>` : ""}
+      ${s.arch ? `<path d="${s.arch}" fill="#fff" fill-opacity=".06" stroke-opacity=".5" stroke-width="1.4"/>` : ""}
+      ${s.ring ? `<circle cx="${s.ring[0]}" cy="${s.ring[1]}" r="${s.ring[2]}" fill="#fff" fill-opacity=".08" stroke-opacity=".55" stroke-width="1.4"/>` : ""}
+      ${s.ribs ? s.ribs.map((x) => `<path d="M${x} 98V254" stroke-opacity=".34" stroke-width="3.4"/><path d="M${x + 5} 98V254" stroke="#1A130A" stroke-opacity=".17" stroke-width="3"/>`).join("") : ""}
+      ${s.etch ? `<path d="${s.etch}" stroke="#1A130A" stroke-opacity=".14" stroke-width="1.4" transform="translate(1.4 .8)"/><path d="${s.etch}" stroke-opacity=".5" stroke-width="1.2"/>` : ""}
+      ${s.planes ? s.planes.map((d, i) => `<path d="${d}" fill="${i === 1 ? "#1A130A" : "#fff"}" fill-opacity="${i === 1 ? 0.13 : 0.2}" stroke="none"/>`).join("") : ""}
+      ${s.cuts ? `<path d="${s.cuts.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join("")}" stroke-opacity=".6"/>` : ""}
+      <path d="M${100 - s.half + 15} ${top + 14}V${s.round || s.ring || s.cuts ? 196 : 232}" stroke-opacity=".62" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${100 + s.half - 12} ${top + 40}V${s.round || s.ring || s.cuts ? 188 : 206}" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"/>
+    </g>`;
+}
+
+// 불투명한 통: 향 색 없이 통과 뚜껑만 그린다
+function opaqueSvg(s, u, neckY) {
+  return `<svg class="bottle-svg" viewBox="0 0 200 268" aria-hidden="true" focusable="false">
+    <defs>
+      ${grad(`${u}p`, [[0, "#141417"], [0.18, "#5A5A62"], [0.34, "#2B2B30"], [0.75, "#1C1C20"], [0.93, "#44444B"], [1, "#141417"]])}
+      ${grad(`${u}h`, [[0, "#4A4A52"], [0.5, "#2A2A2F"], [1, "#17171A"]], 'x1="0" y1="0" x2="0" y2="1"')}
+      <radialGradient id="${u}k"><stop offset="0" stop-color="#1A130A" stop-opacity=".45"/><stop offset="1" stop-color="#1A130A" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="100" cy="263" rx="${s.half + 14}" ry="8" fill="url(#${u}k)"/>
+    <path d="${s.body}" fill="url(#${u}p)" stroke="var(--bottle-line)" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M${100 - s.half} 136Q100 145 ${100 + s.half} 136M${100 - s.half} 238Q100 247 ${100 + s.half} 238" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.4"/>
+    <path d="M${100 - s.half + 11} 124V250" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="4" stroke-linecap="round"/>
+    ${capSvg(s.cap, neckY, u)}
+  </svg>`;
 }
 
 /**
@@ -142,11 +198,13 @@ function capSvg(type, y, u) {
 export function bottleSvg(shapeId, colors) {
   const s = SHAPES[shapeId] || SHAPES[DEFAULT_BOTTLE];
   const u = `pb${++seq}`;
+  const neckY = Number(s.body.match(/^M\S+ (\d+)/)[1]);
+  if (s.opaque) return opaqueSvg(s, u, neckY);
+
   const layers = colors.length ? colors : [EMPTY_COLOR];
   const last = layers[layers.length - 1];
   const top = s.liquidTop;
   const depth = 250 - top;
-  const neckY = Number(s.body.match(/^M\S+ (\d+)/)[1]);
 
   // 두 번째 색부터는 물결 모양으로, 윗부분이 투명하게 시작해 앞 색과 섞인다
   const bands = layers.slice(1).map((color, i) => {
@@ -158,6 +216,10 @@ export function bottleSvg(shapeId, colors) {
         <path d="M10 ${y + 24}Q55 ${y + 24 + a} 100 ${y + 20}T190 ${y + 26}V270H10Z" fill="${color}" fill-opacity=".35"/>`
     };
   });
+
+  const liquid = `
+      <rect y="${top}" width="200" height="${270 - top}" fill="${layers[0]}"/>
+      ${bands.map((b) => b.svg).join("")}`;
 
   return `<svg class="bottle-svg" viewBox="0 0 200 268" aria-hidden="true" focusable="false">
     <defs>
@@ -176,29 +238,7 @@ export function bottleSvg(shapeId, colors) {
     </defs>
     <ellipse cx="102" cy="264" rx="${s.half + 18}" ry="13" fill="url(#${u}c)"/>
     <ellipse cx="100" cy="263" rx="${s.half + 6}" ry="6" fill="url(#${u}k)"/>
-    <path d="${s.body}" fill="var(--bottle-glass)"/>
-    <g clip-path="url(#${u}o)">
-      <rect y="${top}" width="200" height="${262 - top}" fill="url(#${u}t)"/>
-    </g>
-    <path d="${s.body}" fill="url(#${u}g)"/>
-    <g clip-path="url(#${u}i)">
-      <rect y="${top}" width="200" height="${270 - top}" fill="${layers[0]}"/>
-      ${bands.map((b) => b.svg).join("")}
-      <rect x="${100 - s.half}" y="${top - 30}" width="${s.half * 2}" height="180" fill="url(#${u}s)"/>
-      <ellipse cx="100" cy="${top}" rx="${s.half}" ry="5" fill="#fff" fill-opacity=".5"/>
-      <ellipse cx="112" cy="252" rx="${s.half * 0.7}" ry="13" fill="#fff" fill-opacity=".24"/>
-    </g>
-    <g clip-path="url(#${u}o)" fill="none" stroke="#fff">
-      ${s.facets ? `<path d="${s.facets}" fill="#fff" fill-opacity=".07" stroke-opacity=".5"/>` : ""}
-      ${s.arch ? `<path d="${s.arch}" fill="#fff" fill-opacity=".06" stroke-opacity=".5" stroke-width="1.4"/>` : ""}
-      ${s.ring ? `<circle cx="${s.ring[0]}" cy="${s.ring[1]}" r="${s.ring[2]}" fill="#fff" fill-opacity=".08" stroke-opacity=".55" stroke-width="1.4"/>` : ""}
-      ${s.ribs ? s.ribs.map((x) => `<path d="M${x} 98V254" stroke-opacity=".34" stroke-width="3.4"/><path d="M${x + 5} 98V254" stroke="#1A130A" stroke-opacity=".17" stroke-width="3"/>`).join("") : ""}
-      ${s.etch ? `<path d="${s.etch}" stroke="#1A130A" stroke-opacity=".14" stroke-width="1.4" transform="translate(1.4 .8)"/><path d="${s.etch}" stroke-opacity=".5" stroke-width="1.2"/>` : ""}
-      ${s.planes ? s.planes.map((d, i) => `<path d="${d}" fill="${i === 1 ? "#1A130A" : "#fff"}" fill-opacity="${i === 1 ? 0.13 : 0.2}" stroke="none"/>`).join("") : ""}
-      ${s.cuts ? `<path d="${s.cuts.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join("")}" stroke-opacity=".6"/>` : ""}
-      <path d="M${100 - s.half + 15} ${top + 14}V${s.round || s.ring || s.cuts ? 196 : 232}" stroke-opacity=".62" stroke-width="5" stroke-linecap="round"/>
-      <path d="M${100 + s.half - 12} ${top + 40}V${s.round || s.ring || s.cuts ? 188 : 206}" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"/>
-    </g>
+    ${glassBody(s, u, liquid)}
     <path d="${s.body}" fill="none" stroke="var(--bottle-line)" stroke-width="1.3" stroke-linejoin="round"/>
     ${capSvg(s.cap, neckY, u)}
   </svg>`;
